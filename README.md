@@ -60,3 +60,7 @@ npm run dev
 ```
 
 执行 `npm run build` 可生成 `dist/`。推送到 `main` 后，GitHub Actions 会构建并发布到 GitHub Pages。
+
+## 开源许可
+
+Flow 使用 [MIT 许可证](LICENSE)。
