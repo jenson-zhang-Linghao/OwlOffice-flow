@@ -236,6 +236,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .header-button { padding: 0 5px; gap: 3px; }
   .history-button { width: 24px; padding: 0; }
   .header-button span { display: none; }
+  .demo-trigger span { display: inline; }
   .ribbon { padding-inline: 5px; }
   .ribbon-group { padding-inline: 6px; }
   .editor, .editor.no-inspector { grid-template-columns: 110px minmax(0, 1fr); position: relative; }
@@ -298,6 +299,20 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .shape-dialog .field-row button { padding: 3px; }
 .shape-dialog .dialog-error { color: #a3453a; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+.demo-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.demo-heading h2 { margin: 0; }
+.demo-list { display: grid; gap: 8px; }
+.demo-dialog .demo-choice {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) 15px; align-items: center; gap: 10px;
+  width: 100%; padding: 11px; text-align: left;
+}
+.demo-choice:hover { border-color: #aed0c5; background: var(--accent-soft); }
+.demo-choice strong, .demo-choice small { display: block; }
+.demo-choice strong { font-size: 13px; }
+.demo-choice small { margin-top: 3px; color: var(--muted); font-size: 11px; }
+.demo-choice > svg:first-child { color: var(--accent); }
+.demo-choice > svg:last-child { color: var(--muted); transform: rotate(-90deg); }
 
 .connector-tabs {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 12px; padding: 3px;

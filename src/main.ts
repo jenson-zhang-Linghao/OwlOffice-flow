@@ -2,7 +2,7 @@ import "./style.css";
 import {
   absolutePort, annotationTextInset, clamp, colors, connectorLabel, connectorLabels, connectorPath, connectorPoints, connectorStyle, createShape, escapeText,
   defaultAnchors, drawingBounds, drawsBelowConnectors, fillsShape, gridStep, isArrowShape, mailSymbol, newDiagram, nextId, outline, outlineConnector, outlinePort, pathData, readConnectorStyle,
-  rotateArrow, routedConnector, sampleDiagram, shapeCategories, shapeDetails, shapeHeaderHeight, shapeHeadingSize, shapeHoles, shapeLabel,
+  rotateArrow, routedConnector, shapeCategories, shapeDetails, shapeHeaderHeight, shapeHeadingSize, shapeHoles, shapeLabel,
   shapeOutlineVisible, shapeStencil, shapeTypes, strokesShape, supportsShapeFill, supportsShapeStroke,
   shiftConnectorBend, shiftConnectorSegment,
   type Connector, type ConnectorStyle, type Diagram, type Endpoint, type Point, type Shape, type ShapeKind,
@@ -21,6 +21,7 @@ import { createColorPalette, type ColorField } from "./color-palette";
 import { editShapeDetails } from "./shape-dialog";
 import { renderConnectorInspector, type ConnectorTab } from "./connector-inspector";
 import { linePresets } from "./connector-presets";
+import { demos } from "./demos";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 const arrangementActions = [
@@ -65,6 +66,7 @@ app.innerHTML = `
     </div>
     <label class="filename"><input id="diagram-title" aria-label="文件名称" maxlength="105" spellcheck="false"></label>
     <div class="file-actions">
+      ${button("demos", "示例", "library", "header-button demo-trigger")}
       ${button("new", "新建", "new", "header-button")}
       ${button("open", "打开", "folder", "header-button")}
       ${button("save", "保存", "save", "header-button")}
@@ -163,6 +165,16 @@ app.innerHTML = `
       ${button("inspector", "属性面板", "pane", "status-button compact", false)}
     </div>
   </footer>
+  <dialog id="demo-dialog" class="shape-dialog demo-dialog" aria-labelledby="demo-heading">
+    <div class="demo-heading">
+      <h2 id="demo-heading">打开示例</h2>
+      ${button("close-demos", "关闭", "close", "small-button", false)}
+    </div>
+    <div class="demo-list">${demos.map(({ id, title, description }) =>
+      `<button type="button" data-demo="${id}" class="demo-choice">
+        ${icon("flow", 20)}<span><strong>${title}</strong><small>${description}</small></span>${icon("chevron", 15)}
+      </button>`).join("")}</div>
+  </dialog>
   <div id="notice" class="notice" role="status" hidden></div>
 `;
 
@@ -195,12 +207,14 @@ const zoomLabel = get<HTMLButtonElement>("zoom-label");
 const shapeSearch = get<HTMLInputElement>("shape-search");
 const shapeLibrary = get("shape-library");
 const libraryIndex = get<HTMLDetailsElement>("library-index");
+const demoDialog = get<HTMLDialogElement>("demo-dialog");
 const openCategories = new Set(["general"]);
 let libraryQuery = "";
 const scratchpadKey = "flow-scratchpad";
 const scratchpad = loadScratchpad();
 
-let diagram = sampleDiagram();
+const requestedDemo = new URLSearchParams(window.location.search).get("demo");
+let diagram = (demos.find(demo => demo.id === requestedDemo) ?? demos[0]).create();
 let saved = JSON.stringify(diagram);
 let hasFile = false;
 let busy = false;
@@ -388,7 +402,7 @@ function updateControls() {
     "text-align-left": !editable, "text-align-center": !editable, "text-align-right": !editable,
     "align-left": !editable, "align-center": !editable, "align-middle": !editable, front: !editable, back: !editable,
     "rotate-arrow": !editable,
-    save: busy, open: busy, new: busy, "reset-route": !line?.waypoints?.length, "line-front": !line, "line-back": !line,
+    save: busy, open: busy, new: busy, demos: busy, "reset-route": !line?.waypoints?.length, "line-front": !line, "line-back": !line,
   };
   const toggle: Record<string, boolean> = {
     select: tool === "select", connect: tool === "connect", bold: shape ? selectedTextBold(shape) : Boolean(labelStyle?.labelBold),
@@ -1410,6 +1424,8 @@ function runAction(action: string, point?: Point) {
     return;
   }
   switch (action) {
+    case "demos": demoDialog.showModal(); break;
+    case "close-demos": demoDialog.close(); break;
     case "new": if (allowReplace()) replaceDiagram(newDiagram(), false); break;
     case "open": fileInput.click(); break;
     case "save": void saveFile(); break;
@@ -1621,7 +1637,14 @@ function openContextMenu(point: Point) {
 app.addEventListener("click", event => {
   const button = (event.target as Element).closest<HTMLButtonElement>("button");
   if (!button || button.disabled) return;
-  if (button.dataset.connectorTab) {
+  if (button.dataset.demo) {
+    const demo = demos.find(item => item.id === button.dataset.demo);
+    if (demo && !busy && allowReplace()) {
+      demoDialog.close();
+      replaceDiagram(demo.create(), false);
+      viewport.focus({ preventScroll: true });
+    }
+  } else if (button.dataset.connectorTab) {
     connectorTab = button.dataset.connectorTab as ConnectorTab;
     renderInspector();
     updateControls();

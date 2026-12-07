@@ -2,7 +2,12 @@
 
 Flow 是面向 Visio `.vsdx` 文件的浏览器流程图编辑器。左侧图形库用于添加图形，中间画布用于绘制和连线，顶部工具栏用于快速设置文字和颜色，右侧属性面板用于调整选中的图形或连接线。打开和保存文件都在浏览器内完成，无需上传到服务器。
 
-[在线使用 Flow](https://jenson-zhang-linghao.github.io/hump-office-flow/) · [下载报销审批流程示例](examples/报销审批流程.vsdx)
+## 在线 Demo
+
+- [报销审批流程](https://jenson-zhang-linghao.github.io/hump-office-flow/?demo=expense)可以体验判断分支、连线样式和折点调整。
+- [跨部门采购流程](https://jenson-zhang-linghao.github.io/hump-office-flow/?demo=purchase)可以体验横向泳道、泳道标题和跨部门连线。
+
+打开链接即可编辑示例，点击「保存」下载 VSDX。在编辑器顶部点击「示例」可以随时切换。也可以直接[下载报销审批流程示例文件](examples/报销审批流程.vsdx)。
 
 ![Flow 编辑器。左侧是图形库，中间是报销审批流程，右侧是选中图形的属性。](docs/screenshots/flow-editor.png)
 
