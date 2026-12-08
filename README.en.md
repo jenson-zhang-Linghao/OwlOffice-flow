@@ -48,7 +48,17 @@ The current version edits **single-page VSDX files up to 20 MB**. Connector endp
 | Undo or redo | `Ctrl/⌘ + Z` or `Ctrl/⌘ + Shift + Z` |
 | Save VSDX | `Ctrl/⌘ + S` |
 
-## Run locally
+## Run with npm
+
+With Node.js 20 or later, start the local editor with:
+
+```bash
+npx hump-office-flow
+```
+
+Open the URL printed in the terminal. The default is `http://127.0.0.1:4173/`. Use `npx hump-office-flow --port 4180` to choose a port or `--help` to see the options. [npm package](https://www.npmjs.com/package/hump-office-flow)
+
+## Run from source
 
 Flow uses TypeScript, SVG, Vite, and JSZip. The deployment workflow uses Node.js 24.
 

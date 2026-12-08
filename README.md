@@ -58,7 +58,17 @@ flowchart LR
 | 撤销或重做 | `Ctrl/⌘ + Z` 或 `Ctrl/⌘ + Shift + Z` |
 | 保存 VSDX | `Ctrl/⌘ + S` |
 
-## 本地运行
+## 通过 npm 运行
+
+安装 Node.js 20 或更高版本后，直接启动本地编辑器。
+
+```bash
+npx hump-office-flow
+```
+
+打开终端显示的地址，默认是 `http://127.0.0.1:4173/`。如需指定端口，运行 `npx hump-office-flow --port 4180`。使用 `--help` 查看命令选项。[npm 包](https://www.npmjs.com/package/hump-office-flow)
+
+## 从源码运行
 
 项目使用 TypeScript、SVG、Vite 和 JSZip。使用与 GitHub Actions 一致的 Node.js 24 可运行开发环境。
 

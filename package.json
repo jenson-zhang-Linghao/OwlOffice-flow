@@ -1,18 +1,50 @@
 {
-  "name": "@hump/flow",
+  "name": "hump-office-flow",
   "version": "0.1.0",
-  "private": true,
+  "description": "Bilingual, open-source flowchart and swimlane editor for Microsoft Visio VSDX files.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "hump-office-flow": "./bin/hump-office-flow.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.en.md",
+    "docs/screenshots/",
+    "examples/"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jenson-zhang-Linghao/hump-office-flow.git"
+  },
+  "homepage": "https://jenson-zhang-linghao.github.io/hump-office-flow/",
+  "bugs": {
+    "url": "https://github.com/jenson-zhang-Linghao/hump-office-flow/issues"
+  },
+  "keywords": [
+    "flowchart",
+    "diagram-editor",
+    "swimlane",
+    "visio",
+    "vsdx",
+    "svg"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 127.0.0.1"
-  },
-  "dependencies": {
-    "jszip": "3.10.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "prepack": "npm run build -- --base=./"
   },
   "devDependencies": {
+    "jszip": "3.10.1",
     "typescript": "5.9.3",
     "vite": "7.3.6"
   }
