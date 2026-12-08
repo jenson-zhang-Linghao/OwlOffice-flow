@@ -1,3 +1,4 @@
+import { bindTranslations } from "./i18n";
 import { icon } from "./icons";
 
 export type ColorField = "textColor" | "fill" | "stroke";
@@ -59,6 +60,8 @@ export function createColorPalette(apply: (field: ColorField, color: string | nu
       <input type="color" class="palette-native" aria-label="自定义颜色" tabindex="-1">
     </div>`;
   document.body.append(panel);
+  const localize = bindTranslations(panel);
+  localize();
   const contrast = panel.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
   const clear = panel.querySelector<HTMLButtonElement>(".palette-clear")!;
   const more = panel.querySelector<HTMLButtonElement>(".palette-more-button")!;
@@ -162,5 +165,5 @@ export function createColorPalette(apply: (field: ColorField, color: string | nu
     if (next && !panel.contains(next) && !active?.trigger.contains(next)) close();
   });
   window.addEventListener("resize", () => close());
-  return { toggle, close };
+  return { toggle, close, localize };
 }

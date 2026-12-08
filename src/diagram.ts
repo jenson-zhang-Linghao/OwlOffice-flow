@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { arrowStencil, arrowStencilTypes, type ArrowStencilKind } from "./arrow-stencils";
 import { basicStencil, basicStencilTypes, type BasicStencilKind } from "./basic-stencils";
 import { compoundLayout, compoundShapes, defaultCompound, isCompound, isSwimlane, type CompoundData, type CompoundKind } from "./compound";
@@ -288,24 +289,24 @@ export function createShape(kind: ShapeKind, id: number, center: Point, text?: s
   const type = shapeTypes.find(shape => shape.kind === kind)!;
   return {
     id, kind, x: center.x - type.width / 2, y: center.y - type.height / 2,
-    width: type.width, height: type.height, text: text ?? type.initialText ?? type.label,
+    width: type.width, height: type.height, text: text ?? t(type.initialText ?? type.label),
     fill: type.fill, stroke: type.stroke, textColor: "#243449", fontSize: 15, bold: false,
     ...(isCompound(kind) && { compound: defaultCompound(kind) }),
   };
 }
 
 export function newDiagram(): Diagram {
-  return { title: "未命名流程图", width: 768, height: 600, shapes: [], connectors: [] };
+  return { title: t("未命名流程图"), width: 768, height: 600, shapes: [], connectors: [] };
 }
 
 export function sampleDiagram(): Diagram {
   const shapes = [
-    createShape("terminal", 1, { x: 330, y: 76 }, "开始"),
-    createShape("process", 2, { x: 330, y: 169 }, "提交报销申请"),
-    createShape("decision", 3, { x: 330, y: 285 }, "审批通过？"),
-    createShape("subprocess", 4, { x: 583, y: 285 }, "补充报销材料"),
-    createShape("process", 5, { x: 330, y: 410 }, "财务审核与付款"),
-    createShape("terminal", 6, { x: 330, y: 511 }, "结束"),
+    createShape("terminal", 1, { x: 330, y: 76 }, t("开始")),
+    createShape("process", 2, { x: 330, y: 169 }, t("提交报销申请")),
+    createShape("decision", 3, { x: 330, y: 285 }, t("审批通过？")),
+    createShape("subprocess", 4, { x: 583, y: 285 }, t("补充报销材料")),
+    createShape("process", 5, { x: 330, y: 410 }, t("财务审核与付款")),
+    createShape("terminal", 6, { x: 330, y: 511 }, t("结束")),
   ];
 
   const edge = (id: number, from: number, start: Side, to: number, end: Side, text = ""): Connector => ({
@@ -313,13 +314,13 @@ export function sampleDiagram(): Diagram {
   });
 
   return {
-    ...newDiagram(), title: "报销审批流程", shapes,
+    ...newDiagram(), title: t("报销审批流程"), shapes,
     connectors: [
       edge(7, 1, "bottom", 2, "top"),
       edge(8, 2, "bottom", 3, "top"),
-      edge(9, 3, "right", 4, "left", "否"),
+      edge(9, 3, "right", 4, "left", t("否")),
       edge(10, 4, "top", 2, "right"),
-      edge(11, 3, "bottom", 5, "top", "是"),
+      edge(11, 3, "bottom", 5, "top", t("是")),
       edge(12, 5, "bottom", 6, "top"),
     ],
   };

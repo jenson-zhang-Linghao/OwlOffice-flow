@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 const ns = "http://www.w3.org/2000/svg";
 
 function rasterize(svg: SVGSVGElement, width: number, height: number) {
@@ -11,13 +12,13 @@ function rasterize(svg: SVGSVGElement, width: number, height: number) {
       canvas.width = Math.max(1, Math.ceil(width * scale));
       canvas.height = Math.max(1, Math.ceil(height * scale));
       const context = canvas.getContext("2d");
-      if (!context) return reject(new Error("无法生成图像"));
+      if (!context) return reject(new Error(t("无法生成图像")));
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("无法生成图像")), "image/png");
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error(t("无法生成图像"))), "image/png");
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("无法生成图像"));
+      reject(new Error(t("无法生成图像")));
     };
     image.src = url;
   });
@@ -25,7 +26,7 @@ function rasterize(svg: SVGSVGElement, width: number, height: number) {
 
 export function copyDrawingImage(paper: SVGSVGElement, content: SVGGraphicsElement) {
   if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
-    throw new Error("当前浏览器无法复制图像");
+    throw new Error(t("当前浏览器无法复制图像"));
   }
   const { x, y, width, height } = content.getBBox();
   const margin = 18 + Math.max(0, ...Array.from(content.querySelectorAll(".edge-path"), path =>

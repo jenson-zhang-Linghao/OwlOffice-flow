@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import JSZip from "jszip";
 import { compoundData, compoundHeaderFill, compoundLayout, compoundLimits, isCompound,
   type CompoundKind } from "./compound";
@@ -525,17 +526,17 @@ function color(value: string | undefined, fallback: string) {
 
 function id(element: Element, name = "ID") {
   const result = Number(element.getAttribute(name));
-  if (!Number.isSafeInteger(result) || result <= 0 || result >= 4294967295) throw new Error("文件中存在无效的图形编号。");
+  if (!Number.isSafeInteger(result) || result <= 0 || result >= 4294967295) throw new Error(t("文件中存在无效的图形编号。"));
   return result;
 }
 
 async function readXml(zip: JSZip, part: string) {
   const entry = zip.file(part);
-  if (!entry) throw new Error(`文件缺少 Visio 部件 ${part}。`);
+  if (!entry) throw new Error(t("文件缺少 Visio 部件 {part}。", { part }));
   const contents = await entry.async("string");
-  if (contents.length > 5_000_000 || /<!DOCTYPE/i.test(contents)) throw new Error("文件中的 XML 部件超出读取范围。");
+  if (contents.length > 5_000_000 || /<!DOCTYPE/i.test(contents)) throw new Error(t("文件中的 XML 部件超出读取范围。"));
   const xml = new DOMParser().parseFromString(contents, "application/xml");
-  if (xml.getElementsByTagName("parsererror").length) throw new Error("Visio 文件中的 XML 无法读取。");
+  if (xml.getElementsByTagName("parsererror").length) throw new Error(t("Visio 文件中的 XML 无法读取。"));
   return xml.documentElement;
 }
 
@@ -548,9 +549,9 @@ async function relatedPart(zip: JSZip, source: string, type: string, relationshi
     item.getAttribute("Type")?.endsWith(`/${type}`) &&
     (!relationshipId || item.getAttribute("Id") === relationshipId));
   const target = entry?.getAttribute("Target");
-  if (!target || entry?.getAttribute("TargetMode") === "External" || target.includes("\\")) throw new Error("文件中的 Visio 部件关系无效。");
+  if (!target || entry?.getAttribute("TargetMode") === "External" || target.includes("\\")) throw new Error(t("文件中的 Visio 部件关系无效。"));
   const resolved = new URL(target, `https://vsdx.local/${directory}`);
-  if (resolved.host !== "vsdx.local" || resolved.search || resolved.hash) throw new Error("文件引用了外部部件。");
+  if (resolved.host !== "vsdx.local" || resolved.search || resolved.hash) throw new Error(t("文件引用了外部部件。"));
   return decodeURIComponent(resolved.pathname.slice(1));
 }
 
@@ -657,7 +658,7 @@ function shapeKind(name: string, element: Element, master: Element | undefined, 
   if (child(element, "Text") && fill === "0" && (!geometry || line === "0" || paths?.every(section => section.noLine))) return "text";
   if (rectangleGeometry(paths)) return numeric(value(element, "Rounding") ?? value(master, "Rounding"), 0) ? "rounded" : "rectangle";
   if (paths) return "custom";
-  throw new Error(`当前版本无法编辑图形「${name || element.getAttribute("ID")}」。`);
+  throw new Error(t("当前版本无法编辑图形「{name}」。", { name: name || element.getAttribute("ID") || "" }));
 }
 
 interface ImportedShape {
@@ -735,7 +736,7 @@ function readShape(element: Element, pageHeight: number, master: { shape?: Eleme
   const height = px(nativeHeight);
   if (width <= 0 || height <= 0 || Math.abs(numeric(inherited("Angle"), 0)) > .0001 ||
     numeric(inherited("FlipX"), 0) || numeric(inherited("FlipY"), 0)) {
-    throw new Error("当前版本仅支持方向未变换的基础图形。");
+    throw new Error(t("当前版本仅支持方向未变换的基础图形。"));
   }
   const centerX = px(numeric(inherited("PinX"), dimension(width / 2))) - px(numeric(inherited("LocPinX"), dimension(width / 2))) + width / 2;
   const centerY = pageHeight - px(numeric(inherited("PinY"), dimension(height / 2))) + px(numeric(inherited("LocPinY"), dimension(height / 2))) - height / 2;
@@ -807,10 +808,10 @@ function readShape(element: Element, pageHeight: number, master: { shape?: Eleme
 }
 
 function readEndpoint(link: Element | undefined, line: Element, name: string, height: number, shapes: Map<number, ImportedShape>, exported: boolean): Endpoint {
-  if (!link) throw new Error("当前版本仅支持两端均与图形绑定的连接线。");
+  if (!link) throw new Error(t("当前版本仅支持两端均与图形绑定的连接线。"));
   const shapeId = id(link, "ToSheet");
   const imported = shapes.get(shapeId);
-  if (!imported) throw new Error("文件中的连接线引用了不存在的图形。");
+  if (!imported) throw new Error(t("文件中的连接线引用了不存在的图形。"));
   const { shape, anchors } = imported;
   const pointIndex = Number(/^Connections\.X(\d+)$/.exec(link.getAttribute("ToCell") ?? "")?.[1]) - 1;
   const port = pointIndex - anchors.length;
@@ -837,17 +838,17 @@ function readEndpoint(link: Element | undefined, line: Element, name: string, he
 }
 
 export async function readVsdx(data: ArrayBuffer, title: string): Promise<Diagram> {
-  if (data.byteLength > 20_000_000) throw new Error("当前版本可打开 20 MB 以内的 VSDX 文件。");
+  if (data.byteLength > 20_000_000) throw new Error(t("当前版本可打开 20 MB 以内的 VSDX 文件。"));
   let zip: JSZip;
   try {
     zip = await JSZip.loadAsync(data);
   } catch {
-    throw new Error("这个文件无法作为 .vsdx 打开。");
+    throw new Error(t("这个文件无法作为 .vsdx 打开。"));
   }
   const documentPart = await relatedPart(zip, "", "document");
   const indexPart = await relatedPart(zip, documentPart, "pages");
   const pages = children(await readXml(zip, indexPart), "Page");
-  if (pages.length !== 1) throw new Error("当前版本可编辑单页 VSDX 流程图。");
+  if (pages.length !== 1) throw new Error(t("当前版本可编辑单页 VSDX 流程图。"));
   const page = pages[0];
   const rel = child(page, "Rel")?.getAttributeNS(officeRelationships, "id");
   const pagePart = await relatedPart(zip, indexPart, "page", rel ?? undefined);
@@ -855,10 +856,10 @@ export async function readVsdx(data: ArrayBuffer, title: string): Promise<Diagra
   const sheet = child(page, "PageSheet");
   const width = px(numeric(value(sheet, "PageWidth"), 8));
   const height = px(numeric(value(sheet, "PageHeight"), 6.25));
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width < 30 || height < 24) throw new Error("文件的页面尺寸无效。");
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width < 30 || height < 24) throw new Error(t("文件的页面尺寸无效。"));
   const objects = children(child(root, "Shapes"), "Shape");
   const ids = objects.flatMap(item => [id(item), ...children(child(item, "Shapes"), "Shape").map(item => id(item))]);
-  if (new Set(ids).size !== ids.length) throw new Error("文件中有重复的图形编号。");
+  if (new Set(ids).size !== ids.length) throw new Error(t("文件中有重复的图形编号。"));
   const connections = children(child(root, "Connects"), "Connect");
   const linkIds = new Set(connections.map(link => id(link, "FromSheet")));
   const masters = await masterShapes(zip, documentPart, pagePart, objects);
@@ -869,7 +870,7 @@ export async function readVsdx(data: ArrayBuffer, title: string): Promise<Diagra
     const type = item.getAttribute("Type");
     const ownKind = /^Flow\.([a-z]+)\./.exec(item.getAttribute("NameU") ?? "")?.[1] ?? "";
     if (type === "Foreign" || child(item, "ForeignData") || ((type === "Group" || child(item, "Shapes")) && !isCompound(ownKind))) {
-      throw new Error("文件中含有当前版本无法编辑的组合图形或嵌入对象。");
+      throw new Error(t("文件中含有当前版本无法编辑的组合图形或嵌入对象。"));
     }
     if (linkIds.has(id(item)) || value(item, "BeginX") !== undefined) connectorElements.push(item);
     else shapes.set(id(item), readShape(item, height, masters.get(item.getAttribute("Master") ?? ""), firstConnector >= 0 && !connectorElements.length));
@@ -880,7 +881,7 @@ export async function readVsdx(data: ArrayBuffer, title: string): Promise<Diagra
     const exported = /^Flow\.Connector\./.test(item.getAttribute("NameU") ?? "");
     const from = readEndpoint(links.find(link => link.getAttribute("FromCell")?.startsWith("Begin")), item, "Begin", height, shapes, exported);
     const to = readEndpoint(links.find(link => link.getAttribute("FromCell")?.startsWith("End")), item, "End", height, shapes, exported);
-    if (from.id === to.id) throw new Error("当前版本不支持连接到同一图形两端的回路。");
+    if (from.id === to.id) throw new Error(t("当前版本不支持连接到同一图形两端的回路。"));
     const style = readLineStyle(item, exported);
     const start = absolutePort(shapes.get(from.id)!.shape, from.side, from.port);
     const end = absolutePort(shapes.get(to.id)!.shape, to.side, to.port);

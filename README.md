@@ -1,11 +1,13 @@
-# Flow 流程图编辑器
+# Flow 在线流程图编辑器 · Visio VSDX
 
-Flow 是面向 Visio `.vsdx` 文件的浏览器流程图编辑器。左侧图形库用于添加图形，中间画布用于绘制和连线，顶部工具栏用于快速设置文字和颜色，右侧属性面板用于调整选中的图形或连接线。打开和保存文件都在浏览器内完成，无需上传到服务器。
+[English README](README.en.md) · [中文版编辑器](https://jenson-zhang-linghao.github.io/hump-office-flow/?lang=zh-CN) · [English editor](https://jenson-zhang-linghao.github.io/hump-office-flow/en/)
+
+Flow 是开源的在线流程图与泳道图编辑器，支持打开、编辑和保存 Microsoft Visio `.vsdx` 文件。左侧图形库用于添加图形，中间 SVG 矢量画布用于绘制和连线，顶部工具栏用于快速设置文字和颜色，右侧属性面板用于调整选中的图形或连接线。文件读写在浏览器内完成。
 
 ## 在线 Demo
 
-- [报销审批流程](https://jenson-zhang-linghao.github.io/hump-office-flow/?demo=expense)可以体验判断分支、连线样式和折点调整。
-- [跨部门采购流程](https://jenson-zhang-linghao.github.io/hump-office-flow/?demo=purchase)可以体验横向泳道、泳道标题和跨部门连线。
+- [报销审批流程](https://jenson-zhang-linghao.github.io/hump-office-flow/?lang=zh-CN&demo=expense)可以体验判断分支、连线样式和折点调整。
+- [跨部门采购流程](https://jenson-zhang-linghao.github.io/hump-office-flow/?lang=zh-CN&demo=purchase)可以体验横向泳道、泳道标题和跨部门连线。
 
 打开链接即可编辑示例，点击「保存」下载 VSDX。在编辑器顶部点击「示例」可以随时切换。也可以直接[下载报销审批流程示例文件](examples/报销审批流程.vsdx)。
 
@@ -21,6 +23,7 @@ Flow 是面向 Visio `.vsdx` 文件的浏览器流程图编辑器。左侧图形
 | 连接线属性 | 可切换正交、直线、曲线或自由折线，设置实线、虚线、点线、箭头、圆角和线宽。起点、中间和终点可分别添加标签。 |
 | 文字与颜色 | 提供 45 种字体选项、字号下拉、粗体、斜体、下划线和文字对齐。色板支持主题色、标准色、自定义颜色和高对比度筛选，也可取消填充或边框。 |
 | 图形复用与文件 | 支持复制图形及样式、将常用图形存入本地便签本、为图形添加链接或数据字段。可新建、打开和保存 VSDX，也可通过右键菜单复制图像。 |
+| 中英双语 | 在顶部选择「中文」或「English」。切换时保留当前图纸、文字和撤销记录。新建图形和打开示例时，默认文字使用当前语言。 |
 
 ![连接线编辑。画布上显示端点、线段与折点控制柄，右侧显示线型预设和线条属性。](docs/screenshots/flow-connector.png)
 

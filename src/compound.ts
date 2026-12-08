@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { Point, Shape } from "./diagram";
 
 export type CompoundKind = "tablegrid" | "swimlane" | "verticalswimlane";
@@ -15,8 +16,8 @@ export const isCompound = (kind: string): kind is CompoundKind => kind === "tabl
 
 export function defaultCompound(kind: CompoundKind): CompoundData {
   return kind === "tablegrid"
-    ? { cells: [["项目", "负责人", "状态"], ["", "", ""], ["", "", ""]] }
-    : { lanes: ["发起部门", "审批部门", "执行部门"] };
+    ? { cells: [[t("项目"), t("负责人"), t("状态")], ["", "", ""], ["", "", ""]] }
+    : { lanes: [t("发起部门"), t("审批部门"), t("执行部门")] };
 }
 
 export function resizeTable(cells: string[][], rows: number, columns: number) {
@@ -25,7 +26,7 @@ export function resizeTable(cells: string[][], rows: number, columns: number) {
 }
 
 export function resizeLanes(lanes: string[], count: number) {
-  return { lanes: Array.from({ length: count }, (_, index) => lanes[index] ?? `泳道 ${index + 1}`) };
+  return { lanes: Array.from({ length: count }, (_, index) => lanes[index] ?? t("泳道 {count}", { count: index + 1 })) };
 }
 
 export type CompoundRegionKey = "title" | `lane-${number}` | `cell-${number}-${number}`;
@@ -51,14 +52,14 @@ export function compoundLayout(shape: Pick<Shape, "kind" | "width" | "height" | 
       if (row) lines.push(horizontal(row * rowHeight));
       for (const [column, text] of values.entries()) {
         if (row === 0 && column) lines.push(vertical(column * columnWidth));
-        regions.push({ key: `cell-${row}-${column}`, label: `第 ${row + 1} 行第 ${column + 1} 列`,
+        regions.push({ key: `cell-${row}-${column}`, label: t("第 {row} 行第 {column} 列", { row: row + 1, column: column + 1 }),
           x: column * columnWidth, y: row * rowHeight, width: columnWidth, height: rowHeight,
           text, header: row === 0 });
       }
     }
   } else {
     const titleHeight = height * .15;
-    regions.push({ key: "title", label: "泳道组标题", x: 0, y: 0, width, height: titleHeight, text, header: true });
+    regions.push({ key: "title", label: t("泳道组标题"), x: 0, y: 0, width, height: titleHeight, text, header: true });
     lines.push(horizontal(titleHeight));
     if (kind === "swimlane") {
       const labelWidth = width * .23;
@@ -68,7 +69,7 @@ export function compoundLayout(shape: Pick<Shape, "kind" | "width" | "height" | 
       for (const [index, text] of data.lanes.entries()) {
         const y = titleHeight + laneHeight * index;
         if (index) lines.push(horizontal(y));
-        regions.push({ key: `lane-${index}`, label: `泳道 ${index + 1} 标题`, x: 0, y, width: labelWidth, height: laneHeight,
+        regions.push({ key: `lane-${index}`, label: t("泳道 {count} 标题", { count: index + 1 }), x: 0, y, width: labelWidth, height: laneHeight,
           text, header: true });
       }
     } else {
@@ -79,7 +80,7 @@ export function compoundLayout(shape: Pick<Shape, "kind" | "width" | "height" | 
       for (const [index, text] of data.lanes.entries()) {
         const x = index * laneWidth;
         if (index) lines.push(vertical(x, titleHeight));
-        regions.push({ key: `lane-${index}`, label: `泳道 ${index + 1} 标题`, x, y: titleHeight, width: laneWidth, height: labelHeight,
+        regions.push({ key: `lane-${index}`, label: t("泳道 {count} 标题", { count: index + 1 }), x, y: titleHeight, width: laneWidth, height: labelHeight,
           text, header: true });
       }
     }

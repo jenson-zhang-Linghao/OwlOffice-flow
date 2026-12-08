@@ -1,3 +1,4 @@
+import { bindTranslations, t } from "./i18n";
 import { escapeText, webLink, type Shape } from "./diagram";
 import { icon } from "./icons";
 
@@ -31,13 +32,14 @@ export function editShapeDetails(
     entry.innerHTML = `<input aria-label="字段名" placeholder="字段名" name="field-name" value="${escapeText(name)}">
       <input aria-label="字段值" placeholder="字段值" name="field-value" value="${escapeText(value)}">
       <button type="button" class="small-button" aria-label="移除字段">${icon("close", 15)}</button>`;
+    bindTranslations(entry)();
     entry.querySelector("button")!.addEventListener("click", () => entry.remove());
     rows!.append(entry);
     return entry.querySelector("input")!;
   }
 
   function fail(message: string, input: HTMLInputElement) {
-    error.textContent = message;
+    error.textContent = t(message);
     error.hidden = false;
     input.focus();
   }
@@ -75,6 +77,7 @@ export function editShapeDetails(
   });
   dialog.addEventListener("close", () => dialog.remove(), { once: true });
   document.body.append(dialog);
+  bindTranslations(dialog)();
   dialog.showModal();
   if (rows) rows.querySelector("input")?.focus();
 }

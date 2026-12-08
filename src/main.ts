@@ -22,6 +22,7 @@ import { editShapeDetails } from "./shape-dialog";
 import { renderConnectorInspector, type ConnectorTab } from "./connector-inspector";
 import { linePresets } from "./connector-presets";
 import { demos } from "./demos";
+import { bindTranslations, initialLanguage, isLanguage, matchesTranslation, setLanguage, t } from "./i18n";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 const arrangementActions = [
@@ -33,8 +34,9 @@ const arrangementActions = [
 ] satisfies MenuAction[];
 
 function button(action: string, label: string, glyph: Icon, style = "ribbon-button", visibleLabel = true) {
-  const text = visibleLabel ? `<span>${label}</span>` : "";
-  return `<button type="button" class="${style}" data-action="${action}" aria-label="${label}" title="${label}">${icon(glyph, style.includes("compact") ? 17 : 20)}${text}</button>`;
+  const name = t(label);
+  const text = visibleLabel ? `<span>${name}</span>` : "";
+  return `<button type="button" class="${style}" data-action="${action}" aria-label="${name}" title="${name}">${icon(glyph, style.includes("compact") ? 17 : 20)}${text}</button>`;
 }
 
 function group(name: string, body: string) {
@@ -70,6 +72,10 @@ app.innerHTML = `
       ${button("new", "新建", "new", "header-button")}
       ${button("open", "打开", "folder", "header-button")}
       ${button("save", "保存", "save", "header-button")}
+      <select id="language-picker" class="language-picker" aria-label="语言" title="语言">
+        <option value="zh-CN" lang="zh-CN">中文</option>
+        <option value="en" lang="en">English</option>
+      </select>
       <input type="file" id="file-input" accept=".vsdx,${vsdxMime}" hidden>
     </div>
   </header>
@@ -181,6 +187,13 @@ app.innerHTML = `
 function get<T extends Element = HTMLElement>(id: string) {
   return document.getElementById(id)! as unknown as T;
 }
+
+const localizeChrome = bindTranslations(app);
+const languagePicker = get<HTMLSelectElement>("language-picker");
+const startupLanguage = initialLanguage();
+setLanguage(startupLanguage);
+languagePicker.value = startupLanguage;
+localizeChrome();
 
 const title = get<HTMLInputElement>("diagram-title");
 const fileInput = get<HTMLInputElement>("file-input");
@@ -314,7 +327,7 @@ function updateScratchpad(edit: () => void) {
 
 function swatches() {
   return colors.map(({ fill, stroke, label }, index) =>
-    `<button type="button" class="swatch" style="--fill:${fill};--stroke:${stroke}" data-action="color-${index}" aria-label="填充${label}" title="${label}"></button>`).join("");
+    `<button type="button" class="swatch" style="--fill:${fill};--stroke:${stroke}" data-action="color-${index}" aria-label="${label}" title="${label}"></button>`).join("");
 }
 
 const squareShapeIcons: ReadonlySet<ShapeKind> = new Set([
@@ -339,13 +352,13 @@ function shapeGraphic(kind: ShapeKind, w = 40, h = 24, turn?: Shape["turn"]) {
       height="${region.height}" fill="${compoundHeaderFill(type.stroke, type.fill, region.key === "title")}" stroke="none"/>`).join("") : "";
   const graphic = kind === "text" ?
     `<path d="M${w / 2 - 8} 8V5h16v3m-8-3v${h - 7}m-4 0h8" fill="none" stroke="#56718c" stroke-width="1.4" stroke-linecap="round"/>` :
-    kind === "heading" ? `<text x="4" y="9" font-size="6.5" font-weight="700" fill="#3f5369">标题</text>
+    kind === "heading" ? `<text x="4" y="9" font-size="6.5" font-weight="700" fill="#3f5369">${t("标题")}</text>
       <path d="M4 13H${w - 3}m-${w - 7} 3.5H${w - 3} M4 20H${w * .62}" fill="none" stroke="#668096" stroke-width="1.15" stroke-linecap="round"/>` :
     `<g transform="translate(${2 + (w - iconWidth) / 2} ${2 + (h - iconHeight) / 2})" stroke="${type.stroke}" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
         ${shapeOutlineVisible(kind) ? `<path d="${shapeBorderPath(kind, iconWidth, iconHeight, turn)}" fill="${type.fill}" fill-rule="evenodd"/>` : ""}
         ${headers}
         ${shapeDetails(kind, iconWidth, iconHeight, turn).map(points => `<path d="${pathData(points)}" fill="none"${kind.startsWith("hatch") ? ' stroke-width=".72"' : ""}/>`).join("")}
-        ${label ? `<text x="${iconWidth / 2}" y="${iconHeight / 2}" text-anchor="middle" dominant-baseline="central" font-size="5.5" fill="#3f5369" stroke="none">${escapeText(label)}</text>` : ""}
+        ${label ? `<text x="${iconWidth / 2}" y="${iconHeight / 2}" text-anchor="middle" dominant-baseline="central" font-size="5.5" fill="#3f5369" stroke="none">${escapeText(t(label))}</text>` : ""}
       </g>`;
   return `<svg class="shape-icon" width="${w + 4}" height="${h + 4}" viewBox="0 0 ${w + 4} ${h + 4}" aria-hidden="true">${graphic}</svg>`;
 }
@@ -353,11 +366,11 @@ function shapeGraphic(kind: ShapeKind, w = 40, h = 24, turn?: Shape["turn"]) {
 function paletteSection({ id, label, kinds }: typeof shapeCategories[number], query: string) {
   const types = kinds.map(kind => shapeTypes.find(type => type.kind === kind)!)
     .map(type => id === "arrows" && type.kind === "flowarrow" ? { ...type, label: "向右箭头" } : type)
-    .filter(type => label.includes(query) || type.label.includes(query) || type.kind.includes(query));
+    .filter(type => matchesTranslation(label, query) || matchesTranslation(type.label, query) || type.kind.includes(query));
   if (!types.length) return "";
   return `<details class="shape-category" id="category-${id}" data-category="${id}" ${query || openCategories.has(id) ? "open" : ""}>
-    <summary>${label}${icon("chevron", 15)}</summary><div class="shape-grid">${types.map(({ kind, label }) =>
-      `<button type="button" class="shape-card" data-shape="${kind}" draggable="true" title="添加${label}">${shapeGraphic(kind, 34, 21)}<span>${label}</span></button>`).join("")}</div>
+    <summary>${t(label)}${icon("chevron", 15)}</summary><div class="shape-grid">${types.map(({ kind, label }) =>
+      `<button type="button" class="shape-card" data-shape="${kind}" draggable="true" title="${t("添加{label}", { label: t(label) })}">${shapeGraphic(kind, 34, 21)}<span>${t(label)}</span></button>`).join("")}</div>
   </details>`;
 }
 
@@ -371,22 +384,22 @@ function renderPalette(query = "") {
   }
   libraryQuery = query;
   shapeLibrary.innerHTML = renderScratchpad(query) + shapeCategories.map(category => paletteSection(category, query)).join("") ||
-    '<p class="no-shapes">没有匹配的图形</p>';
+    `<p class="no-shapes">${t("没有匹配的图形")}</p>`;
 }
 
 function renderScratchpad(query: string) {
   const cards = scratchpad.map((shape, index) => {
-    const label = shapeLabel(shape).trim() || shapeTypes.find(type => type.kind === shape.kind)!.label;
-    if (query && !"便签本".includes(query) && !label.toLowerCase().includes(query)) return "";
+    const label = shapeLabel(shape).trim() || t(shapeTypes.find(type => type.kind === shape.kind)!.label);
+    if (query && !matchesTranslation("便签本", query) && !label.toLowerCase().includes(query)) return "";
     return `<div class="scratchpad-card">
       <button type="button" class="shape-card" data-template="${index}" draggable="true" title="${escapeText(label)}">${shapeGraphic(shape.kind, 34, 21, shape.turn)}<span>${escapeText(label)}</span></button>
-      <button type="button" class="scratchpad-remove" data-remove-template="${index}" aria-label="从便签本移除">${icon("close", 12)}</button>
+      <button type="button" class="scratchpad-remove" data-remove-template="${index}" aria-label="${t("从便签本移除")}">${icon("close", 12)}</button>
     </div>`;
   }).join("");
-  if (query && !cards && !"便签本".includes(query)) return "";
+  if (query && !cards && !matchesTranslation("便签本", query)) return "";
   return `<details class="shape-category" data-category="scratchpad" ${query || openCategories.has("scratchpad") ? "open" : ""}>
-    <summary>便签本${icon("chevron", 15)}</summary>
-    ${cards ? `<div class="shape-grid">${cards}</div>` : '<p class="no-shapes">右键图形可添加到便签本</p>'}
+    <summary>${t("便签本")}${icon("chevron", 15)}</summary>
+    ${cards ? `<div class="shape-grid">${cards}</div>` : `<p class="no-shapes">${t("右键图形可添加到便签本")}</p>`}
   </details>`;
 }
 
@@ -426,20 +439,20 @@ function updateControls() {
   }
   ribbonFont.disabled = !editable;
   ribbonFont.value = shape?.fontFamily ?? "";
-  ribbonFont.title = ribbonFont.selectedOptions[0]?.text ?? "字体";
+  ribbonFont.title = ribbonFont.selectedOptions[0]?.text ?? t("字体");
   ribbonSize.disabled = !editable && !line;
   updateRibbonSize(shape?.fontSize ?? labelStyle?.labelSize);
   updateRibbonColor(ribbonTextColor, shape?.textColor ?? labelStyle?.labelColor, editable || Boolean(line));
   updateRibbonColor(ribbonFill, shape && fillsShape(shape) ? shape.fill : undefined, editable && Boolean(shape && supportsShapeFill(shape)), Boolean(shape?.fillHidden));
   updateRibbonColor(ribbonStroke, shape && strokesShape(shape) ? shape.stroke : labelStyle?.visible ? line?.stroke : undefined,
     Boolean((editable && shape && supportsShapeStroke(shape)) || line), Boolean(shape?.strokeHidden || (line && !labelStyle?.visible)));
-  const strokeLabel = line ? "线条" : "边框";
+  const strokeLabel = t(line ? "线条" : "边框");
   ribbonStroke.querySelector(".ribbon-color-label")!.textContent = strokeLabel;
-  ribbonStroke.title = line ? "连线颜色" : "边框颜色";
+  ribbonStroke.title = t(line ? "连线颜色" : "边框颜色");
   ribbonStroke.setAttribute("aria-label", ribbonStroke.title);
-  get("file-state").textContent = dirty() ? "有未保存的更改" : hasFile ? "本地 VSDX" : "本地编辑";
+  get("file-state").textContent = t(dirty() ? "有未保存的更改" : hasFile ? "本地 VSDX" : "本地编辑");
   get("file-state").classList.toggle("unsaved", dirty());
-  get("object-count").textContent = `${diagram.shapes.length} 个图形 · ${diagram.connectors.length} 条连线`;
+  get("object-count").textContent = t("{shapes} 个图形 · {lines} 条连线", { shapes: diagram.shapes.length, lines: diagram.connectors.length });
   updateConnectionStatus();
 }
 
@@ -458,7 +471,7 @@ function openRibbonColor(trigger: HTMLButtonElement, field: ColorField) {
   const hidden = field === "fill" ? shape?.fillHidden : field === "stroke" && (shape?.strokeHidden || (style && !style.visible));
   const contrastAgainst = field === "fill" ? shape?.textColor ?? "#243449" : shape && fillsShape(shape) ? shape.fill : "#ffffff";
   colorPalette.toggle(trigger, field, { label: trigger.getAttribute("aria-label")!, current: hidden ? null : recent.toLowerCase(), recent,
-    contrastAgainst, minContrast: field === "stroke" ? 3 : 4.5, clearLabel });
+    contrastAgainst, minContrast: field === "stroke" ? 3 : 4.5, clearLabel: clearLabel && t(clearLabel) });
 }
 
 function applySelectedColor(field: ColorField, color: string | null) {
@@ -523,29 +536,30 @@ function updateConnectionStatus() {
   else if (selectedLine() && connectorStyle(selectedLine()!).route === "polyline") message = "拖动方块调整拐角，拖动端点重新连接";
   else if (selectedLine() && connectorStyle(selectedLine()!).route !== "orthogonal") message = "拖动端点重新连接";
   else if (selectedLine()) message = "拖动蓝点调整线段，拖动方块调整拐角";
-  else if (nodeSelection.size > 1) message = `已选 ${nodeSelection.size} 个图形 · 方向键移动`;
+  else if (nodeSelection.size > 1) message = t("已选 {count} 个图形 · 方向键移动", { count: nodeSelection.size });
   else if (nodeSelection.size === 1) message = "方向键微移 · Shift + 方向键移动 10 px";
-  if (toolStatus.textContent !== message) toolStatus.textContent = message;
+  const label = t(message);
+  if (toolStatus.textContent !== label) toolStatus.textContent = label;
 }
 
 function numberField(name: string, label: string, value: number, min?: number, max?: number, unit = "px") {
-  return `<label class="field"><span>${label}</span><span class="numeric-field"><input type="number" data-field="${name}" aria-label="${label}" min="${min ?? ""}" max="${max ?? ""}" value="${Number(value.toFixed(2))}">${unit ? `<span>${unit}</span>` : ""}</span></label>`;
+  return `<label class="field"><span>${t(label)}</span><span class="numeric-field"><input type="number" data-field="${name}" aria-label="${t(label)}" min="${min ?? ""}" max="${max ?? ""}" value="${Number(value.toFixed(2))}">${unit ? `<span>${unit}</span>` : ""}</span></label>`;
 }
 
 function colorField(name: string, label: string, value: string) {
-  return `<label class="color-field"><span>${label}</span><span><b>${value.toUpperCase()}</b><input type="color" data-field="${name}" aria-label="${label}" value="${value}"></span></label>`;
+  return `<label class="color-field"><span>${t(label)}</span><span><b>${value.toUpperCase()}</b><input type="color" data-field="${name}" aria-label="${t(label)}" value="${value}"></span></label>`;
 }
 
 function option(field: string, label: string, checked: boolean) {
-  return `<label class="switch-row"><span>${label}</span><input type="checkbox" role="switch" data-field="${field}" ${checked ? "checked" : ""}></label>`;
+  return `<label class="switch-row"><span>${t(label)}</span><input type="checkbox" role="switch" data-field="${field}" ${checked ? "checked" : ""}></label>`;
 }
 
 function panelPart(title: string, content: string) {
-  return `<section class="panel-part"><h3>${title}</h3>${content}</section>`;
+  return `<section class="panel-part"><h3>${t(title)}</h3>${content}</section>`;
 }
 
 function textField(value: string) {
-  return `<textarea data-field="text" aria-label="文字内容" rows="2" placeholder="输入文字">${escapeText(value)}</textarea>`;
+  return `<textarea data-field="text" aria-label="${t("文字内容")}" rows="2" placeholder="${t("输入文字")}">${escapeText(value)}</textarea>`;
 }
 
 function activeRegion(shape: Shape) {
@@ -570,14 +584,14 @@ function compoundInspector(shape: Shape, region: Region) {
     : numberField("laneCount", "泳道数", data.lanes.length, 1, compoundLimits.lanes, "");
   return panelPart("复合布局", `<div class="fields">${counts}</div>`) +
     panelPart(region.label, `<textarea data-field="compoundText" aria-label="${region.label}" rows="2"
-      placeholder="输入文字">${escapeText(region.text)}</textarea><div class="fields">${numberField("fontSize", "字号", shape.fontSize, 8, 48)}
+      placeholder="${t("输入文字")}">${escapeText(region.text)}</textarea><div class="fields">${numberField("fontSize", "字号", shape.fontSize, 8, 48)}
       ${button("bold", "加粗", "bold", "small-button compact", true)}</div>`);
 }
 
 function renderInspector() {
   const shape = selectedShape();
   const line = selectedLine();
-  const name = nodeSelection.size > 1 ? `已选 ${nodeSelection.size} 个图形` : shape ? "图形属性" : line ? "连线属性" : "页面设置";
+  const name = nodeSelection.size > 1 ? t("已选 {count} 个图形", { count: nodeSelection.size }) : t(shape ? "图形属性" : line ? "连线属性" : "页面设置");
   const heading = `<div class="inspector-heading"><h2 class="panel-title">${icon(nodeSelection.size ? "palette" : line ? "connector" : "page", 18)} ${name}</h2>${button("inspector", "关闭属性面板", "close", "small-button compact close-panel", false)}</div>`;
   if (nodeSelection.size > 1) {
     inspector.innerHTML = heading;
@@ -741,7 +755,7 @@ function drawShape(shape: Shape) {
     shape.imported?.text ? detail + drawImportedText(shape, text) :
     detail + `<text fill="${shape.textColor}" font-size="${shape.fontSize}" font-weight="${shape.bold ? 700 : 400}"${shapeTextAttributes(shape)} text-anchor="${textAnchor[alignment]}" dominant-baseline="central"
       ${inlineId === id ? 'visibility="hidden"' : ""}>${textMarkup}</text>`;
-  return `<g data-node="${id}" class="graph-node${shape.locked ? " graph-locked" : ""}${target ? " graph-connection-target" : ""}" transform="translate(${x} ${y})" aria-label="${escapeText(text || (kind === "tablegrid" ? "表格" : kind))}">${outlinePath}${content}${box}${handle}${connectionDots}</g>`;
+  return `<g data-node="${id}" class="graph-node${shape.locked ? " graph-locked" : ""}${target ? " graph-connection-target" : ""}" transform="translate(${x} ${y})" aria-label="${escapeText(text || (kind === "tablegrid" ? t("表格") : kind))}">${outlinePath}${content}${box}${handle}${connectionDots}</g>`;
 }
 
 function arrowMarker(arrow: ConnectorStyle["endArrow"]) {
@@ -787,7 +801,7 @@ function drawLine(line: Connector, shapes: Map<number, Shape>) {
     stroke-width="${hollow ? 1.4 : style.width}" stroke-linecap="round" stroke-linejoin="round"${attributes}${hollow ? "" : marks} style="${inlineStyle}"/>`;
   const extraMarks = hollow && marks && style.visible ?
     `<path class="edge-aux-markers" d="${path}" fill="none" stroke="${line.stroke}" stroke-opacity="0" stroke-width="1.8"${marks}/>` : "";
-  return `<g class="graph-edge${selected ? " edge-selected" : ""}${style.visible ? "" : " edge-hidden"}" data-edge="${line.id}" aria-label="${escapeText(line.text || "连接线")}">
+  return `<g class="graph-edge${selected ? " edge-selected" : ""}${style.visible ? "" : " edge-hidden"}" data-edge="${line.id}" aria-label="${escapeText(line.text || t("连接线"))}">
     <path class="edge-hit" d="${path}" fill="none" stroke="transparent" stroke-width="${hollow ? Math.max(18, style.width * 2.5) : 15}" vector-effect="non-scaling-stroke"/>
     ${selected || !style.visible ? `<path class="edge-selection" d="${silhouette || path}" stroke-width="${hollow ? 5 : style.width + 4}" vector-effect="non-scaling-stroke"/>` : ""}
     ${stroke}${extraMarks}${symbol}${labels}
@@ -881,7 +895,7 @@ function renderCanvas() {
   get("empty-message").hidden = shapes.length > 0;
   const percent = zoom < .01 ? Number((zoom * 100).toPrecision(2)) : Math.round(zoom * 100);
   zoomLabel.textContent = `${percent}%`;
-  zoomLabel.setAttribute("aria-label", `当前缩放 ${percent}%，点击恢复实际大小`);
+  zoomLabel.setAttribute("aria-label", t("当前缩放 {percent}%，点击恢复实际大小", { percent }));
   slider.value = String(zoom * 100);
 }
 
@@ -982,7 +996,7 @@ function replaceDiagram(next: Diagram, fromFile: boolean) {
 }
 
 function allowReplace() {
-  return !dirty() || window.confirm("当前图形有未保存的更改。要继续吗？");
+  return !dirty() || window.confirm(t("当前图形有未保存的更改。要继续吗？"));
 }
 
 function fitPage() {
@@ -1013,7 +1027,7 @@ function setZoom(next: number, pivot?: { clientX: number; clientY: number }) {
 
 function showNotice(message: string, error = false) {
   const notice = get("notice");
-  notice.innerHTML = icon(error ? "page" : "check", 18) + `<span>${escapeText(message)}</span>`;
+  notice.innerHTML = icon(error ? "page" : "check", 18) + `<span>${escapeText(t(message))}</span>`;
   notice.classList.toggle("error", error);
   notice.hidden = false;
   window.clearTimeout(noticeTimer);
@@ -1021,7 +1035,7 @@ function showNotice(message: string, error = false) {
 }
 
 function safeFilename(title: string) {
-  return title.replace(/[\\/:*?"<>|]/g, "-").trim() || "未命名流程图";
+  return title.replace(/[\\/:*?"<>|]/g, "-").trim() || t("未命名流程图");
 }
 
 function vsdxFilename(name: string) {
@@ -1095,7 +1109,7 @@ function insertionPoint(): Point {
 }
 
 function addShape(kind: ShapeKind, center = insertionPoint()) {
-  const draft = createShape(kind, nextId(diagram), center, kind === "text" ? "文本" : undefined);
+  const draft = createShape(kind, nextId(diagram), center, kind === "text" ? t("文本") : undefined);
   draft.x = snap(draft.x);
   draft.y = snap(draft.y);
   insertShape(draft);
@@ -1317,7 +1331,7 @@ function beginText(shape: Shape) {
   inlineRegion = region?.key;
   inlineEditor.hidden = false;
   inlineEditor.value = region?.text ?? shape.text;
-  inlineEditor.setAttribute("aria-label", region?.label ?? "编辑图形文字");
+  inlineEditor.setAttribute("aria-label", region?.label ?? t("编辑图形文字"));
   placeInlineEditor();
   inlineEditor.focus({ preventScroll: true });
   inlineEditor.select();
@@ -1653,10 +1667,10 @@ app.addEventListener("click", event => {
     const preset = linePresets.find(option => option.id === button.dataset.connectorPreset);
     if (line && preset) change(() => {
       applyConnectorStyle(line, { ...preset.style, visible: true });
-      if (preset.labels) line.text ||= "说明";
+      if (preset.labels) line.text ||= t("说明");
       if (preset.labels === "ends") {
-        line.startText ||= "起点";
-        line.endText ||= "终点";
+        line.startText ||= t("起点");
+        line.endText ||= t("终点");
         applyConnectorStyle(line, { labelPlacement: "center" });
       }
     });
@@ -1676,7 +1690,7 @@ app.addEventListener("click", event => {
 app.addEventListener("change", event => {
   const input = event.target as HTMLInputElement;
   if (input === title) {
-    const filename = filenameStem(title.value).slice(0, 100) || "未命名流程图";
+    const filename = filenameStem(title.value).slice(0, 100) || t("未命名流程图");
     change(() => { diagram.title = filename; }, false);
     title.value = vsdxFilename(filename);
     return;
@@ -1753,6 +1767,20 @@ app.addEventListener("change", event => {
     renderInspector();
     updateControls();
   }
+});
+
+languagePicker.addEventListener("change", () => {
+  const next = languagePicker.value;
+  if (!isLanguage(next)) return;
+  finishText(true);
+  colorPalette.close();
+  contextMenu.close();
+  get("notice").hidden = true;
+  setLanguage(next, true);
+  localizeChrome();
+  colorPalette.localize();
+  renderPalette(libraryQuery);
+  refresh();
 });
 
 title.addEventListener("keydown", event => { if (event.key === "Enter") title.blur(); });

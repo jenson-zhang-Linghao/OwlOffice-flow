@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { connectorPath, mailSymbol, outlineConnector, pathData, type Connector, type ConnectorStyle } from "./diagram";
 
 type PresetStyle = Pick<ConnectorStyle, "pattern" | "width" | "body" | "symbol" | "startArrow" | "endArrow"> &
@@ -54,9 +55,9 @@ export function presetPreview(option: LinePreset) {
     : `<path d="${connectorPath(points, rounded ? 9 : 0)}" fill="none" stroke-linecap="round" stroke-width="${style.width}" stroke-dasharray="${dashed}"/>` +
       (style.startArrow === "triangle" ? '<path d="M5 14l7-3.3v6.6z" fill="currentColor" stroke="none"/>' : "") +
       (style.endArrow === "triangle" ? `<path d="M59 ${end.y}l-7-3.3v6.6z" fill="currentColor" stroke="none" transform="rotate(${angle} 59 ${end.y})"/>` : "");
-  const tags = labels === "ends" ? [[15, "起点"], [32, "说明"], [49, "终点"]] : labels ? [[32, "说明"]] : [];
+  const tags: [number, string][] = labels === "ends" ? [[15, "起点"], [32, "说明"], [49, "终点"]] : labels ? [[32, "说明"]] : [];
   const text = tags.map(([x, value]) =>
-    `<text x="${x}" y="16" fill="currentColor" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="5.5">${value}</text>`).join("");
+    `<text x="${x}" y="16" fill="currentColor" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="5.5">${t(value)}</text>`).join("");
   const mail = mailSymbol({ x: 32, y: 14 });
   const symbol = style.symbol === "mail" ? `<path d="${pathData(mail.border, true)}" fill="white"/><path d="${pathData(mail.fold)}" fill="none"/>` : "";
   return `<svg viewBox="0 0 64 27" aria-hidden="true" stroke="currentColor" stroke-width="1.25">${body}${text}${symbol}</svg>`;

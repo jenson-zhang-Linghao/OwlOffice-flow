@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { connectorStyle, escapeText, type Connector, type ConnectorStyle } from "./diagram";
 import { icon, type Icon } from "./icons";
 import { activeLinePreset, linePresets, presetPreview } from "./connector-presets";
@@ -11,32 +12,32 @@ const quickColors = [
 ];
 
 function section(title: string, content: string) {
-  return `<section class="panel-part connector-section"><h3>${title}</h3>${content}</section>`;
+  return `<section class="panel-part connector-section"><h3>${t(title)}</h3>${content}</section>`;
 }
 
 function toggle(field: keyof ConnectorStyle, label: string, checked: boolean) {
-  return `<label class="switch-row"><span>${label}</span><input type="checkbox" role="switch" data-connector-style="${field}" ${checked ? "checked" : ""}></label>`;
+  return `<label class="switch-row"><span>${t(label)}</span><input type="checkbox" role="switch" data-connector-style="${field}" ${checked ? "checked" : ""}></label>`;
 }
 
 function dropdown(field: keyof ConnectorStyle, label: string, value: string, options: Record<string, string>) {
-  return `<label class="field connector-field"><span>${label}</span>
+  return `<label class="field connector-field"><span>${t(label)}</span>
     <select data-connector-style="${field}">${Object.entries(options).map(([key, title]) =>
-      `<option value="${key}" ${key === value ? "selected" : ""}>${title}</option>`).join("")}</select></label>`;
+      `<option value="${key}" ${key === value ? "selected" : ""}>${t(title)}</option>`).join("")}</select></label>`;
 }
 
 function numeric(field: keyof ConnectorStyle, label: string, value: number, min: number, max: number, step: string) {
-  return `<label class="field"><span>${label}</span><span class="numeric-field">
+  return `<label class="field"><span>${t(label)}</span><span class="numeric-field">
     <input type="number" data-connector-style="${field}" min="${min}" max="${max}" step="${step}" value="${value}"><span>px</span>
   </span></label>`;
 }
 
 function color(field: "stroke" | "labelColor", label: string, value: string) {
   const binding = field === "stroke" ? 'data-field="stroke"' : 'data-connector-style="labelColor"';
-  return `<label class="color-field connector-color"><span>${label}</span><span><b>${value.toUpperCase()}</b><input type="color" ${binding} value="${value}"></span></label>`;
+  return `<label class="color-field connector-color"><span>${t(label)}</span><span><b>${value.toUpperCase()}</b><input type="color" ${binding} value="${value}"></span></label>`;
 }
 
 function command(action: string, label: string, glyph: Icon) {
-  return `<button type="button" class="small-button compact" data-action="${action}">${icon(glyph, 16)}<span>${label}</span></button>`;
+  return `<button type="button" class="small-button compact" data-action="${action}">${icon(glyph, 16)}<span>${t(label)}</span></button>`;
 }
 
 function renderStyle(line: Connector, style: ConnectorStyle) {
@@ -44,12 +45,12 @@ function renderStyle(line: Connector, style: ConnectorStyle) {
   const activePreset = activeLinePreset(line, style);
   const presets = `<div class="connector-presets">${linePresets.map(option =>
     `<button type="button" class="connector-preset" data-connector-preset="${option.id}"
-      aria-label="${option.label}" title="${option.label}" aria-pressed="${option.id === activePreset}">
-      ${presetPreview(option)}<span>${option.label}</span>
+      aria-label="${t(option.label)}" title="${t(option.label)}" aria-pressed="${option.id === activePreset}">
+      ${presetPreview(option)}<span>${t(option.label)}</span>
     </button>`).join("")}</div>`;
   const quick = `<div class="connector-swatches">${quickColors.map(([stroke, label]) =>
     `<button type="button" class="connector-swatch" data-connector-color="${stroke}" style="--preset-stroke:${stroke}"
-      aria-label="${label}" title="${label}" aria-pressed="${stroke === line.stroke}"></button>`).join("")}</div>`;
+      aria-label="${t(label)}" title="${t(label)}" aria-pressed="${stroke === line.stroke}"></button>`).join("")}</div>`;
   return section("线型预设", presets) + section("快速颜色", quick) +
     section("线条", toggle("visible", "显示线条", style.visible) + color("stroke", "颜色", line.stroke) +
       `<div class="fields">${numeric("width", "线宽", style.width, .5, 12, ".05")}
@@ -66,9 +67,9 @@ function renderStyle(line: Connector, style: ConnectorStyle) {
 
 function renderText(line: Connector, style: ConnectorStyle) {
   return section("标签", `<div class="connector-label-fields">
-    <label class="field"><span>起点标签</span><input data-field="startText" value="${escapeText(line.startText ?? "")}"></label>
-    <label class="field"><span>中间标签</span><textarea data-field="text" aria-label="连线文字" rows="2">${escapeText(line.text)}</textarea></label>
-    <label class="field"><span>终点标签</span><input data-field="endText" value="${escapeText(line.endText ?? "")}"></label>
+    <label class="field"><span>${t("起点标签")}</span><input data-field="startText" value="${escapeText(line.startText ?? "")}"></label>
+    <label class="field"><span>${t("中间标签")}</span><textarea data-field="text" aria-label="${t("连线文字")}" rows="2">${escapeText(line.text)}</textarea></label>
+    <label class="field"><span>${t("终点标签")}</span><input data-field="endText" value="${escapeText(line.endText ?? "")}"></label>
     </div>` +
     color("labelColor", "文字颜色", style.labelColor) +
     `<div class="fields">${numeric("labelSize", "字号", style.labelSize, 8, 48, "1")}
@@ -78,8 +79,8 @@ function renderText(line: Connector, style: ConnectorStyle) {
 }
 
 export function renderConnectorInspector(line: Connector, tab: ConnectorTab) {
-  const toolbar = `<div class="connector-tabs" role="group" aria-label="连线属性分类">${Object.entries(tabs).map(([name, label]) =>
-    `<button type="button" data-connector-tab="${name}" aria-pressed="${name === tab}">${label}</button>`).join("")}</div>`;
+  const toolbar = `<div class="connector-tabs" role="group" aria-label="${t("连线属性分类")}">${Object.entries(tabs).map(([name, label]) =>
+    `<button type="button" data-connector-tab="${name}" aria-pressed="${name === tab}">${t(label)}</button>`).join("")}</div>`;
   const style = connectorStyle(line);
   if (tab === "style") return toolbar + renderStyle(line, style);
   if (tab === "text") return toolbar + renderText(line, style);

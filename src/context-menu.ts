@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { clamp, type Point } from "./diagram";
 import { icon, type Icon } from "./icons";
 
@@ -14,7 +15,6 @@ export function createContextMenu(anchor: HTMLElement, run: (action: string, poi
   const menu = document.createElement("div");
   menu.className = "context-menu";
   menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", "画板右键菜单");
   menu.hidden = true;
   document.body.append(menu);
   let point: Point;
@@ -23,7 +23,7 @@ export function createContextMenu(anchor: HTMLElement, run: (action: string, poi
     const trailing = item.children ? icon("chevron", 14) : item.shortcut ? `<kbd>${item.shortcut}</kbd>` : "";
     return `<button type="button" role="menuitem" tabindex="-1" data-command="${item.action}"
       ${item.action === "delete" ? 'class="menu-delete"' : ""} ${item.disabled ? "disabled" : ""}
-      ${item.children ? 'aria-expanded="false"' : ""}>${icon(item.icon, 17)}<span>${item.label}</span>${trailing}</button>`;
+      ${item.children ? 'aria-expanded="false"' : ""}>${icon(item.icon, 17)}<span>${t(item.label)}</span>${trailing}</button>`;
   }
 
   function close(restoreFocus = false) {
@@ -40,6 +40,7 @@ export function createContextMenu(anchor: HTMLElement, run: (action: string, poi
 
   function show(groups: MenuAction[][], clientPoint: Point) {
     point = clientPoint;
+    menu.setAttribute("aria-label", t("画板右键菜单"));
     menu.innerHTML = groups.filter(group => group.length).map((group, index) =>
       `<div role="group"${index === 0 ? ' class="menu-quick"' : ""}>${group.map(item =>
         renderItem(item) + (item.children ? `<div class="menu-submenu" role="group" hidden>${item.children.map(renderItem).join("")}</div>` : ""),
