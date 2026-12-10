@@ -60,15 +60,13 @@ flowchart LR
 
 ## 通过 npm 运行
 
-安装 Node.js 20 或更高版本后，在仓库目录中构建并启动编辑器。
+安装 Node.js 20 或更高版本后，可通过 npm 启动编辑器。
 
 ```bash
-npm ci
-npm run build -- --base=./
-node bin/owloffice-flow.mjs
+npx owloffice-flow
 ```
 
-打开终端显示的地址，默认是 `http://127.0.0.1:4173/`。如需指定端口，运行 `node bin/owloffice-flow.mjs --port 4180`。使用 `--help` 查看命令选项。
+打开终端显示的地址，默认是 `http://127.0.0.1:4173/`。如需指定端口，运行 `npx owloffice-flow --port 4180`。使用 `--help` 查看命令选项。
 
 ## 从源码运行
 

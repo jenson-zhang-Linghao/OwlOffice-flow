@@ -50,15 +50,13 @@ The current version edits **single-page VSDX files up to 20 MB**. Connector endp
 
 ## Run with npm
 
-With Node.js 20 or later, build and launch the editor from the repository directory.
+With Node.js 20 or later, launch the editor from npm.
 
 ```bash
-npm ci
-npm run build -- --base=./
-node bin/owloffice-flow.mjs
+npx owloffice-flow
 ```
 
-Open the URL printed in the terminal. The default is `http://127.0.0.1:4173/`. Use `node bin/owloffice-flow.mjs --port 4180` to choose a port or `--help` to see the options.
+Open the URL printed in the terminal. The default is `http://127.0.0.1:4173/`. Use `npx owloffice-flow --port 4180` to choose a port or `--help` to see the options.
 
 ## Run from source
 
