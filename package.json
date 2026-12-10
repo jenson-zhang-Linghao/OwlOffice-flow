@@ -1,11 +1,11 @@
 {
-  "name": "hump-office-flow",
+  "name": "owloffice-flow",
   "version": "0.1.0",
   "description": "Bilingual, open-source flowchart and swimlane editor for Microsoft Visio VSDX files.",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "hump-office-flow": "./bin/hump-office-flow.mjs"
+    "owloffice-flow": "./bin/owloffice-flow.mjs"
   },
   "files": [
     "bin/",
@@ -19,11 +19,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jenson-zhang-Linghao/hump-office-flow.git"
+    "url": "git+https://github.com/jenson-zhang-Linghao/OwlOffice-flow.git"
   },
-  "homepage": "https://jenson-zhang-linghao.github.io/hump-office-flow/",
+  "homepage": "https://jenson-zhang-linghao.github.io/OwlOffice-flow/",
   "bugs": {
-    "url": "https://github.com/jenson-zhang-Linghao/hump-office-flow/issues"
+    "url": "https://github.com/jenson-zhang-Linghao/OwlOffice-flow/issues"
   },
   "keywords": [
     "flowchart",

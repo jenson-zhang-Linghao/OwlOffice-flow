@@ -60,7 +60,7 @@ async function main() {
     },
   });
   if (values.help) {
-    console.log("Usage: hump-office-flow [--port 4173]\nStarts the Flow VSDX editor on 127.0.0.1. Use port 0 to choose a free port.");
+    console.log("Usage: owloffice-flow [--port 4173]\nStarts the OwlOffice Flow VSDX editor on 127.0.0.1. Use port 0 to choose a free port.");
     return;
   }
   if (values.version) {
@@ -74,7 +74,7 @@ async function main() {
     throw new Error("The port must be an integer from 0 to 65535.");
   }
   await readFile(resolve(dist, "index.html")).catch(() => {
-    throw new Error("Flow build files are missing. Run npm run build when starting from a source checkout.");
+    throw new Error("OwlOffice Flow build files are missing. Run npm run build when starting from a source checkout.");
   });
 
   const server = createServer(serve);
@@ -84,7 +84,7 @@ async function main() {
     process.exitCode = 1;
   });
   server.listen(port, host, () => {
-    console.log(`Flow is ready at http://${host}:${server.address().port}/`);
+    console.log(`OwlOffice Flow is ready at http://${host}:${server.address().port}/`);
   });
 }
 

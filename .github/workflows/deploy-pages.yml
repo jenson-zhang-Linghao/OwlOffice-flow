@@ -1,4 +1,4 @@
-name: Deploy Flow to GitHub Pages
+name: Deploy OwlOffice Flow to GitHub Pages
 
 on:
   push:

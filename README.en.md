@@ -1,17 +1,17 @@
-# Flow — Online Visio VSDX Flowchart Editor
+# OwlOffice Flow — Online Visio VSDX Flowchart Editor
 
-[简体中文](README.md) · [Open Flow in English](https://jenson-zhang-linghao.github.io/hump-office-flow/en/)
+[简体中文](README.md) · [Open OwlOffice Flow in English](https://jenson-zhang-linghao.github.io/OwlOffice-flow/en/)
 
-Flow is an open-source browser editor for flowcharts and swimlane diagrams. It opens, edits, and saves Microsoft Visio `.vsdx` files locally in your browser. Add shapes from the left panel, draw on the SVG canvas, and adjust text, colors, and connector properties from the toolbar or inspector.
+OwlOffice Flow is an open-source browser editor for flowcharts and swimlane diagrams. It opens, edits, and saves Microsoft Visio `.vsdx` files locally in your browser. Add shapes from the left panel, draw on the SVG canvas, and adjust text, colors, and connector properties from the toolbar or inspector.
 
 ## Online demos
 
-- [Expense Approval](https://jenson-zhang-linghao.github.io/hump-office-flow/en/?demo=expense) shows decision branches, elbow connectors, and a revision loop.
-- [Cross-team Purchasing](https://jenson-zhang-linghao.github.io/hump-office-flow/en/?demo=purchase) shows editable swimlanes and connections between departments.
+- [Expense Approval](https://jenson-zhang-linghao.github.io/OwlOffice-flow/en/?demo=expense) shows decision branches, elbow connectors, and a revision loop.
+- [Cross-team Purchasing](https://jenson-zhang-linghao.github.io/OwlOffice-flow/en/?demo=purchase) shows editable swimlanes and connections between departments.
 
 Edit either demo and click **Save** to download a VSDX file. Use **Examples** to switch between demos. You can also [download the original Chinese VSDX sample](examples/报销审批流程.vsdx).
 
-![The English Flow editor with a three-lane purchasing workflow, shape library, and properties panel.](docs/screenshots/flow-editor-en.png)
+![The English OwlOffice Flow editor with a three-lane purchasing workflow, shape library, and properties panel.](docs/screenshots/flow-editor-en.png)
 
 ## Features
 
@@ -30,7 +30,7 @@ Edit either demo and click **Save** to download a VSDX file. Use **Examples** to
 1. **Diagram model and SVG rendering.** The model stores shape geometry, text, styles, connector endpoints, and user-edited bends. The renderer builds SVG paths and text from the model. Table and swimlane layouts compute their regions from the row, column, or lane count.
 2. **Canvas interaction.** The SVG `viewBox` controls pan and zoom. Pointer coordinates are mapped into diagram coordinates for dragging, box selection, and anchor hit testing. Undo and redo restore model snapshots.
 3. **Connector routing.** Routes use the positions and directions of the attached anchors. Moving a shape updates the connector endpoints. Adjusted bends are stored for later editing.
-4. **Visio VSDX import and export.** JSZip opens the VSDX archive in the browser. Flow parses the page XML and relationships, converts them to its diagram model, and writes the supported content back into VSDX. User-defined cells preserve Flow-specific editing information where needed.
+4. **Visio VSDX import and export.** JSZip opens the VSDX archive in the browser. OwlOffice Flow parses the page XML and relationships, converts them to its diagram model, and writes the supported content back into VSDX. User-defined cells preserve OwlOffice Flow-specific editing information where needed.
 
 The current version edits **single-page VSDX files up to 20 MB**. Connector endpoints must attach to shapes. Import support is limited for groups from other editors, embedded objects, and rotated or flipped shapes.
 
@@ -50,17 +50,19 @@ The current version edits **single-page VSDX files up to 20 MB**. Connector endp
 
 ## Run with npm
 
-With Node.js 20 or later, start the local editor with:
+With Node.js 20 or later, build and launch the editor from the repository directory.
 
 ```bash
-npx hump-office-flow
+npm ci
+npm run build -- --base=./
+node bin/owloffice-flow.mjs
 ```
 
-Open the URL printed in the terminal. The default is `http://127.0.0.1:4173/`. Use `npx hump-office-flow --port 4180` to choose a port or `--help` to see the options. [npm package](https://www.npmjs.com/package/hump-office-flow)
+Open the URL printed in the terminal. The default is `http://127.0.0.1:4173/`. Use `node bin/owloffice-flow.mjs --port 4180` to choose a port or `--help` to see the options.
 
 ## Run from source
 
-Flow uses TypeScript, SVG, Vite, and JSZip. The deployment workflow uses Node.js 24.
+OwlOffice Flow uses TypeScript, SVG, Vite, and JSZip. The deployment workflow uses Node.js 24.
 
 ```bash
 npm ci
@@ -71,4 +73,4 @@ Run `npm run build` to generate `dist/`. Pushes to `main` deploy the editor to G
 
 ## License
 
-Flow is available under the [MIT License](LICENSE).
+OwlOffice Flow is available under the [MIT License](LICENSE).

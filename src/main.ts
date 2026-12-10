@@ -60,7 +60,7 @@ function ribbonColor(field: ColorField, label: string, glyph: Icon) {
 
 app.innerHTML = `
   <header class="header">
-    <div class="identity"><span class="logo">${icon("flow", 19)}</span><span class="product">Flow</span></div>
+    <div class="identity"><span class="logo">${icon("flow", 19)}</span><span class="product">OwlOffice Flow</span></div>
     <span class="header-divider"></span>
     <div class="history-actions" role="group" aria-label="编辑历史">
       ${button("undo", "撤销", "undo", "header-button history-button", false)}

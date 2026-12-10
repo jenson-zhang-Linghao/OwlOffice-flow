@@ -50,7 +50,7 @@ export const english: Record<string, string> = {
   "打开示例": "Open an example",
   "关闭": "Close",
   "语言": "Language",
-  "Flow 在线流程图编辑器 · Visio VSDX": "Flow — Online Visio VSDX Flowchart Editor",
+  "OwlOffice Flow 在线流程图编辑器 · Visio VSDX": "OwlOffice Flow — Online Visio VSDX Flowchart Editor",
   "便签本将在本次会话中保留。": "The scratchpad will be available for this session.",
   "标题": "Title",
   "向右箭头": "Right Arrow",

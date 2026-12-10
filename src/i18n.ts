@@ -25,7 +25,7 @@ export function initialLanguage(): Language {
 export function setLanguage(next: Language, remember = false) {
   language = next;
   document.documentElement.lang = next;
-  document.title = t("Flow 在线流程图编辑器 · Visio VSDX");
+  document.title = t("OwlOffice Flow 在线流程图编辑器 · Visio VSDX");
   if (!remember) return;
   try {
     localStorage.setItem(storageKey, next);
