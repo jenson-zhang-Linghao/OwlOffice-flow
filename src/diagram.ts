@@ -1,7 +1,11 @@
+import { bpmnKinds, notation, notationTypes, umlKinds, type NotationKind } from "./notation";
+import { architecturePaths, architectureTypes, networkTypes, isArchitecture, type ArchitectureKind } from "./architecture";
+import { rotatedBox, rotateOnShape, type Layer, type Bridges } from "./drawing-tools";
+import { avoidObstacles } from "./routing";
 import { t } from "./i18n";
 import { arrowStencil, arrowStencilTypes, type ArrowStencilKind } from "./arrow-stencils";
 import { basicStencil, basicStencilTypes, type BasicStencilKind } from "./basic-stencils";
-import { compoundLayout, compoundShapes, defaultCompound, isCompound, isSwimlane, type CompoundData, type CompoundKind } from "./compound";
+import { compoundLayout, compoundShapes, defaultCompound, isCompound, isFrame, type CompoundData, type CompoundKind } from "./compound";
 import { importedShapePaths, type ImportedShapeFormat } from "./imported-shape";
 import type { ShapeFont, TextAlignment } from "./shape-text";
 import { appendCurve, arc, cubicPoint, ellipse, scaleOutline, turnPoint, type Coordinate, type QuarterTurn } from "./shape-paths";
@@ -20,9 +24,13 @@ export type ShapeKind =
   | "extract" | "internalstorage" | "looplimit" | "manualinput" | "manualoperation" | "merge"
   | "multidocument" | "offpage" | "onpage" | "summing" | "papertape" | "parallel"
   | "preparation" | "sequentialstorage" | "sort" | "orjunction" | "flowarrow"
-  | "custom" | BasicStencilKind | ArrowStencilKind | CompoundKind;
+  | "custom" | NotationKind | ArchitectureKind | BasicStencilKind | ArrowStencilKind | CompoundKind;
 
 export interface Shape {
+  rotation?: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  layerIds?: number[];
   id: number;
   kind: ShapeKind;
   x: number;
@@ -43,6 +51,8 @@ export interface Shape {
   fillHidden?: true;
   strokeHidden?: true;
   locked?: boolean;
+  groupId?: number;
+  innerGroups?: number[];
   link?: string;
   fields?: { name: string; value: string }[];
   customPorts?: (Point & { side: Side })[];
@@ -52,12 +62,19 @@ export interface Shape {
 }
 
 export interface Endpoint {
+  // Shape IDs are positive. Zero denotes a free endpoint in page coordinates.
   id: number;
+  point?: Point;
+  floating?: boolean;
   side: Anchor;
   port?: number;
 }
 
+export type LabelKey = "start" | "middle" | "end";
 export interface Connector {
+  labelBackground?: { color: string; transparency: number };
+  labelOffsets?: Partial<Record<LabelKey, Point>>;
+  layerIds?: number[];
   id: number;
   from: Endpoint;
   to: Endpoint;
@@ -77,6 +94,8 @@ export const labelPlacements = ["auto", "center", "start", "end"] as const;
 
 export interface ConnectorStyle {
   visible: boolean;
+  avoid: boolean;
+  jump: boolean;
   width: number;
   pattern: typeof linePatterns[number];
   route: typeof lineRoutes[number];
@@ -97,7 +116,7 @@ export interface ConnectorStyle {
 }
 
 const connectorDefaults: ConnectorStyle = {
-  visible: true, width: 1.55, pattern: "solid", route: "orthogonal", startArrow: "none", endArrow: "triangle",
+  visible: true, avoid: true, jump: true, width: 1.55, pattern: "solid", route: "orthogonal", startArrow: "none", endArrow: "triangle",
   body: "line", symbol: "none", radius: 0, shadow: false, sketch: false, flow: false,
   labelSize: 12, labelColor: "#4c5d71", labelBold: false, labelItalic: false, labelPlacement: "auto", labelFollowsLine: false,
 };
@@ -116,7 +135,7 @@ export function readConnectorStyle(data: unknown): Partial<ConnectorStyle> {
   const bool = (value: unknown) => typeof value === "boolean" ? value : undefined;
   const color = (value: unknown) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value.toLowerCase() : undefined;
   const readers = {
-    visible: bool, width: range(.5, 12), pattern: choice(linePatterns), route: choice(lineRoutes),
+    visible: bool, avoid: bool, jump: bool, width: range(.5, 12), pattern: choice(linePatterns), route: choice(lineRoutes),
     startArrow: choice(arrowKinds), endArrow: choice(arrowKinds), body: choice(["line", "outline"]),
     symbol: choice(["none", "mail"]), radius: range(0, 30),
     shadow: bool, sketch: bool, flow: bool,
@@ -130,6 +149,7 @@ export function readConnectorStyle(data: unknown): Partial<ConnectorStyle> {
 }
 
 export interface Diagram {
+  layers?: Layer[];
   title: string;
   width: number;
   height: number;
@@ -216,7 +236,7 @@ const advancedShapes: ShapeType[] = [
 ];
 
 export const shapeTypes: ShapeType[] = [...flowShapes, ...basicShapes, ...basicStencilTypes, ...arrowStencilTypes,
-  ...compoundShapes, ...miscellaneousShapes, ...advancedShapes,
+  ...compoundShapes, ...architectureTypes, ...networkTypes, ...notationTypes, ...miscellaneousShapes, ...advancedShapes,
   { kind: "custom", label: "导入图形", width: 144, height: 80, fill: "#ffffff", stroke: "#8594a2", initialText: "" }];
 
 export const shapeCategories = [
@@ -248,7 +268,11 @@ export const shapeCategories = [
     "fishtailarrow", "stripedarrow", "swoosharrow", "turnbackarrow", "pointerarrow",
     "hatchedpointer",
   ] },
-  { id: "compound", label: "复合", kinds: compoundShapes.map(shape => shape.kind) },
+  { id: "architecture", label: "系统架构", kinds: architectureTypes.map(shape => shape.kind) },
+  { id: "uml", label: "UML", kinds: ["umlclass","actor",...umlKinds,"decision","note"] },
+  { id: "bpmn", label: "BPMN", kinds: [...bpmnKinds,"note","cylinder","swimlane","verticalswimlane"] },
+  { id: "network", label: "网络拓扑", kinds: [...networkTypes.map(shape => shape.kind),"desktopclient","mobileclient","server","firewall","cloud","loadbalancer"] },
+  { id: "compound", label: "复合", kinds: compoundShapes.filter(shape => shape.kind !== "umlclass").map(shape => shape.kind) },
   { id: "basic", label: "基本", kinds: [
     "rectangle", "verticalsides", "leftside", "uppercorner", "lowercorner",
     "regularoctagon", "openoctagon", "hatchdiag", "hatchreverse", "hatchvertical",
@@ -331,11 +355,15 @@ export function clamp(value: number, min: number, max: number) {
 }
 
 export function shapeStencil(kind: ShapeKind) {
-  return basicStencil(kind) ?? arrowStencil(kind);
+  return basicStencil(kind) ?? arrowStencil(kind) ?? notation(kind);
 }
 
 export function isArrowShape(kind: ShapeKind) {
   return kind === "flowarrow" || kind === "chevron" || Boolean(arrowStencil(kind));
+}
+
+export function outlineWeight(kind: ShapeKind) {
+  return kind === "endtrigger" ? 4 : 1.35;
 }
 
 export function shapeOutlineVisible(kind: ShapeKind) {
@@ -369,8 +397,14 @@ export function strokesShape(shape: Shape) {
   return !shape.strokeHidden && supportsShapeStroke(shape);
 }
 
+// Keep nested frames above their parents even when the outer frame was drawn last.
+export function frameOrder(a: Shape, b: Shape) {
+  if (isFrame(a.kind) && isFrame(b.kind)) return b.width * b.height - a.width * a.height;
+  return Number(isFrame(a.kind)) - Number(isFrame(b.kind));
+}
+
 export function drawsBelowConnectors(shape: Shape) {
-  return isSwimlane(shape.kind) || Boolean(shape.imported?.background);
+  return isFrame(shape.kind) || Boolean(shape.imported?.background);
 }
 
 export function annotationTextInset(kind: ShapeKind) {
@@ -554,6 +588,7 @@ export function shapeDetails(kind: ShapeKind, w: number, h: number, turn?: Quart
     .map(path => path.map(point => turnPoint(point, w, h, turn)));
   const stencil = shapeStencil(kind);
   if (stencil) return stencil.details?.map(path => scaleStencilPath(path, w, h)) ?? [];
+  if (isArchitecture(kind)) return architecturePaths(kind, w, h);
   if (isCompound(kind)) return compoundLayout({ kind, width: w, height: h, text: "" }).lines;
   switch (kind) {
     case "subprocess":
@@ -719,13 +754,13 @@ export function rotateArrow(shape: Shape, diagram: Diagram) {
 
 export function absolutePort(shape: Shape, side: Anchor, index?: number): Point {
   const custom = index === undefined ? undefined : shape.customPorts?.[index];
-  if (custom) return { x: shape.x + custom.x * shape.width, y: shape.y + custom.y * shape.height };
+  if (custom) return rotateOnShape(shape, { x: shape.x + custom.x * shape.width, y: shape.y + custom.y * shape.height });
   const { kind, width, height, turn } = shape;
   const point = turn ? turnPoint(defaultPort(kind, ...unturnedSize(width, height, turn), turnAnchor(side, -turn)), width, height, turn)
     : defaultPort(kind, width, height, side);
   const paths = kind === "custom" ? importedShapePaths(shape)?.flatMap(section => section.paths) : undefined;
   const anchor = paths?.length ? nearestPathPoint(point, paths) : point;
-  return { x: shape.x + anchor.x, y: shape.y + anchor.y };
+  return rotateOnShape(shape, { x: shape.x + anchor.x, y: shape.y + anchor.y });
 }
 
 function nearestPathPoint(position: Point, paths: Point[][]) {
@@ -752,6 +787,7 @@ function nearestPathPoint(position: Point, paths: Point[][]) {
 }
 
 export function outlinePort(shape: Shape, point: Point) {
+  point = rotateOnShape(shape, point, true);
   const position = { x: point.x - shape.x, y: point.y - shape.y };
   const { kind, width, height, turn } = shape;
   const vertices = outline(kind, width, height, turn);
@@ -762,7 +798,7 @@ export function outlinePort(shape: Shape, point: Point) {
   return {
     x: Number((closest.x / shape.width).toFixed(5)),
     y: Number((closest.y / shape.height).toFixed(5)),
-    side: closestSide(shape, { x: shape.x + closest.x, y: shape.y + closest.y }),
+    side: closestSide({ ...shape, rotation: 0, flipX: false, flipY: false }, { x: shape.x + closest.x, y: shape.y + closest.y }),
   };
 }
 
@@ -803,13 +839,39 @@ function exitSide(anchor: Anchor, point: Point, other: Point): Side {
   return y > 0 ? "bottom" : "top";
 }
 
+// A rotation can take manual waypoints off the grid. Project each original
+// segment onto its nearest axis for display without overwriting the saved bends.
+function orthogonalBends(points: readonly Point[]) {
+  if (points.every((p, i) => !i || p.x === points[i-1].x || p.y === points[i-1].y)) return points;
+  const bends = points.map(p => ({ ...p }));
+  let previous: "x" | "y" | undefined;
+  let start = 0;
+  const align = (axis: "x" | "y", end: number) => {
+    const value = (points[start][axis] + points[end][axis]) / 2;
+    for (let j = start; j <= end; j++) bends[j][axis] = value;
+    start = end;
+  };
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i-1], b = points[i];
+    const dx = Math.abs(a.x-b.x), dy = Math.abs(a.y-b.y);
+    const axis: "x" | "y" = Math.abs(dx-dy) < 1e-7 && previous
+      ? previous === "x" ? "y" : "x" : dx > dy ? "y" : "x";
+    if (previous && previous !== axis) align(previous, i - 1);
+    previous = axis;
+  }
+  if (previous) align(previous, points.length - 1);
+  return bends;
+}
+
 export function route(from: Point, source: Anchor, to: Point, target?: Anchor, waypoints?: readonly Point[]): Point[] {
   if (waypoints?.length) {
+    waypoints = orthogonalBends(waypoints);
     const first = waypoints[0];
     const last = waypoints[waypoints.length - 1];
     const head = horizontal(exitSide(source, from, first)) ? { x: first.x, y: from.y } : { x: from.x, y: first.y };
     const tail = target && !horizontal(exitSide(target, to, last)) ? { x: to.x, y: last.y } : { x: last.x, y: to.y };
-    return simplify([from, head, ...waypoints, tail, to]);
+    // Keep explicitly inserted collinear handles until the user drags them.
+    return distinctPoints([from, head, ...waypoints, tail, to]);
   }
   const start = exitSide(source, from, to);
   const end = target ? exitSide(target, to, from) : undefined;
@@ -875,6 +937,10 @@ export function shiftConnectorBend(points: readonly Point[], index: number, next
   return simplify([...before, next, ...after]).slice(1, -1);
 }
 
+function distinctPoints(points: Point[]) {
+  return points.filter((p, i) => !i || p.x !== points[i-1].x || p.y !== points[i-1].y);
+}
+
 function simplify(points: Point[]) {
   const result: Point[] = [];
   for (const point of points) {
@@ -891,13 +957,89 @@ function simplify(points: Point[]) {
   return result;
 }
 
-export function connectorPoints(connector: Connector, shapes: ReadonlyMap<number, Shape>) {
-  const from = shapes.get(connector.from.id);
-  const to = shapes.get(connector.to.id);
-  if (!from || !to) return [];
-  const start = absolutePort(from, connector.from.side, connector.from.port);
-  const end = absolutePort(to, connector.to.side, connector.to.port);
-  return routedConnector(start, connector.from.side, end, connector.to.side, connector.style?.route, connector.waypoints);
+export function worldAnchor(shape: Shape, side: Anchor, inverse = false) {
+  const steps = Math.round((shape.rotation ?? 0) / 45);
+  // Invert in reverse order: local reflection, then rotation in canvas space.
+  let index = clockwiseAnchors.indexOf(side) - (inverse ? steps : 0);
+  if (shape.flipX) index = -index;
+  if (shape.flipY) index = 4 - index;
+  return clockwiseAnchors[((index + (inverse ? 0 : steps)) % 8 + 8) % 8];
+}
+
+export function freeEnd(point: Point): Endpoint {
+  return { id: 0, side: "right", point: { x: point.x, y: point.y } };
+}
+
+type RouteInput = Pick<Connector, "from" | "to" | "style" | "waypoints">;
+
+function directionTo(a: Point, b: Point): Side {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  return Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "right" : "left" : dy > 0 ? "bottom" : "top";
+}
+
+// Derive the effective sides without changing the user's choice of floating vs fixed.
+export function resolveEnds(line: RouteInput, shapes: ReadonlyMap<number, Shape>) {
+  const a = shapes.get(line.from.id), b = shapes.get(line.to.id);
+  const reference = (end: Endpoint, node?: Shape) => node ? end.floating
+    ? { x: node.x + node.width/2, y: node.y + node.height/2 }
+    : absolutePort(node, end.side, end.port) : end.point;
+  const start = reference(line.from, a), finish = reference(line.to, b);
+  if (!start || !finish) return;
+  function resolved(end: Endpoint, node: Shape | undefined, toward: Point, other: Endpoint, fallback: Side): Endpoint {
+    if (!node) return { ...end, side: directionTo(end.point!, toward) };
+    if (!end.floating) return end;
+    let side = closestSide(node, toward);
+    if (a === b) {
+      side = fallback;
+      if (!other.floating && side === other.side) side = sides[(sides.indexOf(side) + 1) % 4];
+    }
+    return { id: end.id, side };
+  }
+  const bends = line.style?.route === "straight" || line.style?.route === "curve" ? undefined : line.waypoints;
+  return {
+    from: resolved(line.from, a, bends?.[0] ?? finish, line.to, "right"),
+    to: resolved(line.to, b, bends?.at(-1) ?? start, line.from, "top"),
+  };
+}
+
+// Route a loop on the outside of the node, including opposite-side connections.
+function loopPath(shape: Shape, start: Point, end: Point, source: Anchor, target: Anchor) {
+  const box = rotatedBox(shape);
+  const x = box.x - 32, y = box.y - 32, right = box.x + box.width + 32, bottom = box.y + box.height + 32;
+  const corners = [{x, y}, {x:right, y}, {x:right, y:bottom}, {x, y:bottom}];
+  const exit = (p: Point, side: Side) => horizontal(side) ? { x: side === "left" ? x : right, y:p.y }
+    : { x:p.x, y:side === "top" ? y : bottom };
+  const s = exitSide(source, start, end), t = exitSide(target, end, start);
+  const i = sides.indexOf(s), j = sides.indexOf(t);
+  const steps = (j-i+4)%4;
+  const turns = steps === 3 ? [corners[i]] : Array.from({ length: steps }, (_, k) => corners[(i+k+1)%4]);
+  if (!steps && start.x === end.x && start.y === end.y) {
+    turns.push(corners[(i+1)%4], corners[(i+2)%4], corners[(i+3)%4], corners[i]);
+  }
+  return simplify([start, exit(start, s), ...turns, exit(end, t), end]);
+}
+
+export function connectorPoints(connector: RouteInput, shapes: ReadonlyMap<number, Shape>) {
+  const ends = resolveEnds(connector, shapes);
+  if (!ends) return [];
+  const from = shapes.get(ends.from.id);
+  const to = shapes.get(ends.to.id);
+  const start = from ? absolutePort(from, ends.from.side, ends.from.port) : ends.from.point!;
+  const end = to ? absolutePort(to, ends.to.side, ends.to.port) : ends.to.point!;
+  const mode = connector.style?.route ?? "orthogonal";
+  const source = from ? worldAnchor(from, ends.from.side) : ends.from.side;
+  const target = to ? worldAnchor(to, ends.to.side) : ends.to.side;
+  if (from && from === to && !connector.waypoints?.length && mode !== "straight") {
+    return loopPath(from, start, end, source, target);
+  }
+  const path = routedConnector(start, source, end, target, mode, connector.waypoints);
+  if (mode !== "orthogonal" || connector.waypoints?.length || connector.style?.avoid === false) return path;
+  const obstacles = Array.from(shapes.values()).filter(shape => shape !== from && shape !== to && !drawsBelowConnectors(shape));
+  const head = from ? rotatedBox(from) : { ...start, width: 0, height: 0 };
+  const tail = to ? rotatedBox(to) : { ...end, width: 0, height: 0 };
+  const result = avoidObstacles(path, head, tail, exitSide(source, start, end),
+    exitSide(target, end, start), obstacles.map(rotatedBox));
+  return result === path ? path : simplify(result);
 }
 
 function unitVector(from: Point, to: Point): Point {
@@ -908,7 +1050,7 @@ function unitVector(from: Point, to: Point): Point {
 export function routedConnector(from: Point, source: Anchor, to: Point, target?: Anchor,
   mode?: ConnectorStyle["route"], waypoints?: readonly Point[]) {
   if (mode === "straight") return [from, to];
-  if (mode === "polyline") return simplify([from, ...(waypoints ?? []), to]);
+  if (mode === "polyline") return distinctPoints([from, ...(waypoints ?? []), to]);
   if (mode !== "curve") return route(from, source, to, target, waypoints);
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   if (!distance) return [from, to];
@@ -930,6 +1072,13 @@ export function connectorLabels(line: Connector) {
 }
 
 export function connectorLabel(line: Connector, points: Point[], placement?: ConnectorStyle["labelPlacement"], inline = false) {
+  const position = baseLabel(line, points, placement, inline);
+  const key = placement === "start" || placement === "end" ? placement : "middle";
+  const delta = !inline && line.labelOffsets?.[key];
+  return delta ? { x: position.x + delta.x, y: position.y + delta.y, angle: position.angle } : position;
+}
+
+function baseLabel(line: Connector, points: Point[], placement?: ConnectorStyle["labelPlacement"], inline = false) {
   const style = connectorStyle(line);
   if (placement === undefined && line.importedLabel && points.length > 1) {
     const { along, offset, angle } = line.importedLabel;
@@ -994,7 +1143,7 @@ export function drawingBounds(diagram: Diagram) {
     bottom = Math.max(bottom, y + height);
   };
   const shapes = new Map(diagram.shapes.map(shape => [shape.id, shape]));
-  for (const shape of diagram.shapes) include(shape.x, shape.y, shape.width, shape.height);
+  for (const { x, y, width, height } of diagram.shapes.map(rotatedBox)) include(x, y, width, height);
   for (const line of diagram.connectors) {
     const points = connectorPoints(line, shapes);
     if (!points.length) continue;
@@ -1072,13 +1221,22 @@ export function pathData(points: Point[], close = false) {
   return points.map(({ x, y }, i) => `${i ? "L" : "M"}${Number(x.toFixed(3))} ${Number(y.toFixed(3))}`).join(" ") + (close ? " Z" : "");
 }
 
-export function connectorPath(points: Point[], radius: number) {
-  if (!radius || points.length < 3) return pathData(points);
+export function connectorPath(points: Point[], radius: number, bridges?: Bridges) {
+  if (!bridges?.size && (!radius || points.length < 3)) return pathData(points);
   const path = [pathData([points[0]])];
   const coordinate = ({ x, y }: Point) => `${Number(x.toFixed(3))} ${Number(y.toFixed(3))}`;
-  for (let i = 1; i < points.length - 1; i++) {
+  for (let i = 1; i < points.length; i++) {
     const before = points[i - 1];
     const corner = points[i];
+    for (const at of bridges?.get(i) ?? []) {
+      const dx = Math.sign(corner.x - before.x) * 6, dy = Math.sign(corner.y - before.y) * 6;
+      const sweep = dx > 0 || dy > 0 ? 1 : 0;
+      path.push(`L${coordinate({ x: at.x - dx, y: at.y - dy })} A6 6 0 0 ${sweep} ${coordinate({ x: at.x + dx, y: at.y + dy })}`);
+    }
+    if (!radius || i === points.length - 1) {
+      path.push("L" + coordinate(corner));
+      continue;
+    }
     const after = points[i + 1];
     const inLength = Math.hypot(before.x - corner.x, before.y - corner.y);
     const outLength = Math.hypot(after.x - corner.x, after.y - corner.y);
@@ -1090,7 +1248,6 @@ export function connectorPath(points: Point[], radius: number) {
     });
     path.push(`L${coordinate(mix(before, inLength))} Q${coordinate(corner)} ${coordinate(mix(after, outLength))}`);
   }
-  path.push(`L${coordinate(points[points.length - 1])}`);
   return path.join(" ");
 }
 

@@ -15,6 +15,7 @@ interface TextStyle {
 }
 
 export interface ShapeTextBlock {
+  localPin?: Point;
   x: number;
   y: number;
   width: number;
@@ -28,6 +29,8 @@ export interface ShapeTextBlock {
 
 export interface ImportedShapeFormat {
   fillPattern: number;
+  fillBackground?: string;
+  resizeMode?: number;
   linePattern: number;
   lineWeight: number;
   rounding: number;

@@ -1,20 +1,25 @@
 import { t } from "./i18n";
 import type { Point, Shape } from "./diagram";
 
-export type CompoundKind = "tablegrid" | "swimlane" | "verticalswimlane";
+export type CompoundKind = "container" | "umlclass" | "tablegrid" | "swimlane" | "verticalswimlane";
 export type CompoundData = { cells: string[][] } | { lanes: string[] };
 export const compoundLimits = { rows: 20, columns: 12, lanes: 12 };
 
 export const compoundShapes = [
+  { kind: "container", label: "容器", width: 480, height: 320, fill: "#f7fafc", stroke: "#859ab4", initialText: "容器" },
+  { kind: "umlclass", label: "类", width: 188, height: 120, fill: "#ffffff", stroke: "#6984af", initialText: "" },
   { kind: "tablegrid", label: "表格", width: 330, height: 150, fill: "#ffffff", stroke: "#859ab4", initialText: "" },
   { kind: "swimlane", label: "横向泳道", width: 448, height: 258, fill: "#f7fafc", stroke: "#859ab4", initialText: "跨部门流程" },
   { kind: "verticalswimlane", label: "纵向泳道", width: 405, height: 282, fill: "#f7fafc", stroke: "#859ab4", initialText: "跨部门流程" },
 ] as const;
 
 export const isSwimlane = (kind: string) => kind === "swimlane" || kind === "verticalswimlane";
-export const isCompound = (kind: string): kind is CompoundKind => kind === "tablegrid" || isSwimlane(kind);
+export const isFrame = (kind: string) => kind === "container" || isSwimlane(kind);
+export const isCompound = (kind: string): kind is CompoundKind => kind === "tablegrid" || kind === "umlclass" || isFrame(kind);
 
 export function defaultCompound(kind: CompoundKind): CompoundData {
+  if (kind === "container") return { lanes: [] };
+  if (kind === "umlclass") return { cells: [[t("类名")], ["- id: String"], ["+ save(): void"]] };
   return kind === "tablegrid"
     ? { cells: [[t("项目"), t("负责人"), t("状态")], ["", "", ""], ["", "", ""]] }
     : { lanes: [t("发起部门"), t("审批部门"), t("执行部门")] };
@@ -52,16 +57,18 @@ export function compoundLayout(shape: Pick<Shape, "kind" | "width" | "height" | 
       if (row) lines.push(horizontal(row * rowHeight));
       for (const [column, text] of values.entries()) {
         if (row === 0 && column) lines.push(vertical(column * columnWidth));
-        regions.push({ key: `cell-${row}-${column}`, label: t("第 {row} 行第 {column} 列", { row: row + 1, column: column + 1 }),
+        regions.push({ key: `cell-${row}-${column}`, label: kind === "umlclass" ? t(["类名", "属性", "方法"][row]) : t("第 {row} 行第 {column} 列", { row: row + 1, column: column + 1 }),
           x: column * columnWidth, y: row * rowHeight, width: columnWidth, height: rowHeight,
           text, header: row === 0 });
       }
     }
   } else {
-    const titleHeight = height * .15;
-    regions.push({ key: "title", label: t("泳道组标题"), x: 0, y: 0, width, height: titleHeight, text, header: true });
+    const titleHeight = kind === "container" ? Math.min(34, height * .22) : height * .15;
+    regions.push({ key: "title", label: t(kind === "container" ? "容器标题" : "泳道组标题"), x: 0, y: 0, width, height: titleHeight, text, header: true });
     lines.push(horizontal(titleHeight));
-    if (kind === "swimlane") {
+    if (kind === "container") {
+      body = { x: 0, y: titleHeight };
+    } else if (kind === "swimlane") {
       const labelWidth = width * .23;
       const laneHeight = (height - titleHeight) / data.lanes.length;
       body = { x: labelWidth, y: titleHeight };

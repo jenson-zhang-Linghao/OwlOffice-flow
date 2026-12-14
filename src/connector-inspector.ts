@@ -51,7 +51,17 @@ function renderStyle(line: Connector, style: ConnectorStyle) {
   const quick = `<div class="connector-swatches">${quickColors.map(([stroke, label]) =>
     `<button type="button" class="connector-swatch" data-connector-color="${stroke}" style="--preset-stroke:${stroke}"
       aria-label="${t(label)}" title="${t(label)}" aria-pressed="${stroke === line.stroke}"></button>`).join("")}</div>`;
-  return section("线型预设", presets) + section("快速颜色", quick) +
+  const binding = (end: "from" | "to") => {
+    const endpoint = line[end];
+    const label = t(end === "from" ? "起点" : "终点");
+    return `<label class="field"><span>${label}</span><select data-binding="${end}" aria-label="${label}" ${endpoint.point ? "disabled" : ""}>
+      ${endpoint.point ? `<option>${t("自由端点")}</option>` : `
+        <option value="fixed">${t("固定锚点")}</option>
+        <option value="floating" ${endpoint.floating ? "selected" : ""}>${t("自动选边")}</option>`}
+      </select></label>`;
+  };
+  return section("端点绑定", `<div class="fields">${binding("from")}${binding("to")}</div>`) +
+    section("线型预设", presets) + section("快速颜色", quick) +
     section("线条", toggle("visible", "显示线条", style.visible) + color("stroke", "颜色", line.stroke) +
       `<div class="fields">${numeric("width", "线宽", style.width, .5, 12, ".05")}
         ${dropdown("pattern", "笔画", style.pattern, { solid: "实线", dash: "虚线", dot: "密点线", "sparse-dot": "疏点线" })}
@@ -61,7 +71,9 @@ function renderStyle(line: Connector, style: ConnectorStyle) {
         ${dropdown("endArrow", "终点", style.endArrow, arrows)}
         ${dropdown("body", "线身", style.body, { line: "普通", outline: "空心粗线" })}
         ${dropdown("symbol", "线中标记", style.symbol, { none: "无", mail: "信封" })}
-      </div>`) +
+      </div>` + (style.route === "orthogonal" && style.body === "line" ? toggle("jump", "交叉跳线", style.jump) : "") +
+      (style.route !== "orthogonal" ? "" : line.waypoints?.length
+        ? command("reset-route", "恢复自动走线", "connector") : toggle("avoid", "自动避障", style.avoid))) +
     section("效果", toggle("shadow", "阴影", style.shadow) + toggle("sketch", "草图", style.sketch) + toggle("flow", "流动动画", style.flow));
 }
 
@@ -75,7 +87,8 @@ function renderText(line: Connector, style: ConnectorStyle) {
     `<div class="fields">${numeric("labelSize", "字号", style.labelSize, 8, 48, "1")}
       ${dropdown("labelPlacement", "标签位置", style.labelPlacement, { auto: "自动", center: "路径中间", start: "靠近起点", end: "靠近终点" })}
     </div>` + toggle("labelBold", "加粗", style.labelBold) + toggle("labelItalic", "斜体", style.labelItalic) +
-    toggle("labelFollowsLine", "文字跟随线路方向", style.labelFollowsLine));
+    toggle("labelFollowsLine", "文字跟随线路方向", style.labelFollowsLine) +
+    command("reset-labels", "重置标签位置", "resetAngle"));
 }
 
 export function renderConnectorInspector(line: Connector, tab: ConnectorTab) {
