@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { avoidObstacles } from "../src/routing.ts";
-import { assignGroups, expandSelection, resizeGroup, singleGroup } from "../src/groups.ts";
+import { assignGroups, expandSelection, resizeAxis, resizeGroup, singleGroup } from "../src/groups.ts";
 import { nextPosition } from "../src/quick-create.ts";
 
 const box = (x, y, width = 40, height = 40) => ({ x, y, width, height });
@@ -57,6 +57,27 @@ test("group selection expands once and copies receive independent group IDs", ()
   assert(!singleGroup(copies));
   assert.deepEqual(expandSelection(all, [2, 3]), new Set([1, 2, 3]));
   assert.deepEqual(expandSelection(all, [4]), new Set([4, 5]));
+});
+
+test("resize handles cover the selected border at every working zoom", () => {
+  for (const zoom of [.25, .5, 1, 1.5, 2]) {
+    const {pad, hit} = resizeAxis(160, zoom);
+    assert.equal(pad * zoom, 5);
+    assert.equal(hit * zoom, 20);
+    assert.ok(hit / 2 > pad);
+  }
+});
+
+test("tiny selections keep a draggable center and separate adjacent resize targets", () => {
+  for (const zoom of [.005, .01, .1, .5, 1, 2]) {
+    for (const length of [1, 12, 24, 52, 158]) {
+      const {pad, hit} = resizeAxis(length, zoom);
+      const spacing = length / 2 + pad;
+      assert.ok(hit <= spacing + 1e-8);
+      assert.ok((spacing - hit / 2) * zoom >= 6 - 1e-8);
+      assert.ok(hit * zoom >= 12 - 1e-8);
+    }
+  }
 });
 
 test("resize is based on the original group and only scales internal waypoints", () => {

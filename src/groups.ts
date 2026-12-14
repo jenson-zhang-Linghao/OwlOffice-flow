@@ -51,6 +51,14 @@ export function assignGroups(existing: Shape[], members: Shape[], merge = false)
 export const grips = ["se", "s", "sw", "w", "nw", "n", "ne", "e"] as const;
 export type Grip = typeof grips[number];
 
+// In screen pixels, keep adjacent handles separate and leave room to drag
+// the center of a very small node. Convert the result back to SVG units.
+export function resizeAxis(length: number, zoom: number) {
+  const half = length * zoom / 2;
+  const offset = Math.max(5, 12 - half);
+  return { pad: offset / zoom, hit: Math.min(20, half + offset) / zoom };
+}
+
 export function resizeGroup(diagram: Diagram, original: Diagram, ids: Set<number>,
   box: Point & { width: number; height: number }, width: number, height: number, grip: Grip = "se", uniform = false) {
   const members = original.shapes.filter(shape => ids.has(shape.id));

@@ -183,7 +183,8 @@ html[lang="en"] .shape-card span {
 .edge-label { paint-order: stroke; stroke: white; stroke-width: 5px; stroke-linejoin: round; }
 .selection-box { fill: none; stroke: #18866d; stroke-width: 1; stroke-dasharray: 3 3; }
 .selection-range { fill: #16866d1f; stroke: #18866d; stroke-width: 1.3; pointer-events: none; }
-.resize-handle { fill: #18866d; stroke: white; stroke-width: 1.3; cursor: nwse-resize; }
+.resize-square { fill: white; stroke: #18866d; stroke-width: 1.6; }
+.resize-handle:is(:hover, .resizing) .resize-square { fill: #18866d; stroke: white; }
 .port { fill: white; stroke: #18866d; stroke-width: 1.5; cursor: crosshair; }
 .port:hover, .port-active, .port-snap { fill: #18866d; }
 .port.port-floating { fill: #336ed0; stroke: white; stroke-width: 1.5; filter: drop-shadow(0 0 3px #336ed0); }

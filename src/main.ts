@@ -8,7 +8,7 @@ import { layerPanel, shortcutPanel } from "./editor-dialogs";
 import { autoLayout, defaultLayout, type LayoutBox, type Unit } from "./auto-layout";
 import { nextPosition, opposite } from "./quick-create";
 import { centerOf, dragDegrees, insideLane, laneBox, resizeInFrame, rotateSelection, rotationFrame, type RotationFrame } from "./rotation";
-import { assignGroups, groupPath, setGroupPath, expandSelection, grips, singleGroup, type Grip } from "./groups";
+import { assignGroups, groupPath, setGroupPath, expandSelection, grips, resizeAxis, singleGroup, type Grip } from "./groups";
 import { alignmentPosition, bounds, layoutOffsets, snapToShapes, type Guide, type LayoutAction } from "./layout";
 import {
   absolutePort, anchorDirection, sides, type Side, annotationTextInset, clamp, colors, connectorLabel, connectorLabels, connectorPath, connectorPoints, connectorStyle, createShape, escapeText,
@@ -756,7 +756,10 @@ function updateRibbonSize(size?: number) {
 function updateConnectionStatus() {
   let message = "拖动空白处平移 · Ctrl／⌘ 拖动框选";
   if (gesture?.kind === "rotate") message = "按住 Shift 每次旋转 15°，按 Esc 取消";
-  else if (gesture?.kind === "move" && gesture.moved) message = "按住 Alt 拖动可临时关闭吸附";
+  else if (gesture?.kind === "resize") {
+    const { width, height } = rotationFrame(selectedShapes());
+    message = `${Math.round(width)} × ${Math.round(height)} px · ${t("Shift 等比缩放 · Alt 关闭吸附")}`;
+  } else if (gesture?.kind === "move" && gesture.moved) message = "按住 Alt 拖动可临时关闭吸附";
   else if (placingPort) message = "点击图形轮廓添加连接点，按 Esc 退出";
   else if (pending) {
     message = candidate
@@ -766,7 +769,7 @@ function updateConnectionStatus() {
   else if (selectedLine()?.style?.route === "curve") message = "拖动端点重新连接";
   else if (selectedLine()) message = "双击加折点，右键删除折点，拖动文字调整位置";
   else if (nodeSelection.size > 1) message = t("已选 {count} 个图形 · 方向键移动", { count: nodeSelection.size });
-  else if (nodeSelection.size === 1) message = "拖动方块缩放 · Shift 拖动角点等比缩放";
+  else if (nodeSelection.size === 1) message = "拖动方块缩放 · Shift 拖动角点等比缩放 · C 连线";
   const label = t(painting ? "点击同类对象应用样式，按住 Shift 连续刷，Esc 退出" : message);
   if (toolStatus.textContent !== label) toolStatus.textContent = label;
 }
@@ -1046,12 +1049,19 @@ function drawShape(shape: Shape) {
     const title = heading && first ? ` font-weight="${shapeHeaderBold(shape) ? 700 : 400}" font-size="${shapeHeadingSize(shape.fontSize)}"` : "";
     return `<tspan x="${textStart}" y="${y}"${title}>${escapeText(line)}</tspan>`;
   }).join("");
-  const box = isSelected && !shape.groupId ? `<rect class="selection-box" x="-4" y="-4" width="${w + 8}" height="${h + 8}" rx="3" vector-effect="non-scaling-stroke"/>` : "";
+  let box = "";
+  if (isSelected && !shape.groupId) {
+    const padX = resizeAxis(w, zoom).pad, padY = resizeAxis(h, zoom).pad;
+    box = `<rect class="selection-box" x="${-padX}" y="${-padY}" width="${w + 2*padX}" height="${h + 2*padY}" rx="${3*scale}" vector-effect="non-scaling-stroke"/>`;
+  }
   const linking = Boolean(pending) || tool === "connect";
   // Keep the center draggable when a whole large diagram is fitted to the screen.
   const compact = Math.min(w,h) * zoom < 16;
-  const showPorts = (linking || !compact) &&
-    ((hovered === id && (linking || !isSelected || single)) || pending?.id === id || (single && !linking));
+  // Selection gives the border to resize handles. Linking restores the actual
+  // ports, including custom ones, without changing the stored connections.
+  const showPorts = linking
+    ? hovered === id || pending?.id === id || (!pending && single)
+    : placingPort ? single : !gesture && !painting && !compact && !isSelected && hovered === id;
   const connectionDots = showPorts ? shapeEndpoints(shape).map(anchor => {
     const { side, port } = anchor;
     const point = absolutePort(shape, side, port);
@@ -1256,27 +1266,31 @@ function drawResizeControls() {
   const frame = rotationFrame(members);
   const { x, y, width, height, angle } = frame;
   const center = centerOf(frame);
-  const pad = 6 / zoom;
-  const border = multi ? `<rect class="${grouped ? "group-frame" : "multi-frame"}" x="${x-pad}" y="${y-pad}"
-    width="${width+2*pad}" height="${height+2*pad}" rx="${3/zoom}" pointer-events="none" vector-effect="non-scaling-stroke"/>` : "";
+  const { pad: padX, hit: hitWidth } = resizeAxis(width, zoom);
+  const { pad: padY, hit: hitHeight } = resizeAxis(height, zoom);
+  const border = multi ? `<rect class="${grouped ? "group-frame" : "multi-frame"}" x="${x-padX}" y="${y-padY}"
+    width="${width+2*padX}" height="${height+2*padY}" rx="${3/zoom}" pointer-events="none" vector-effect="non-scaling-stroke"/>` : "";
   const wrap = (body: string) => angle ? `<g transform="rotate(${angle} ${center.x} ${center.y})">${body}</g>` : body;
   if (members.some(node => node.locked) || tool !== "select" || painting || pending || placingPort || inlineId !== undefined) {
     return wrap(border);
   }
 
-  const size = 8 / zoom;
-  const gap = multi ? pad : 11 / zoom;
+  const size = 9 / zoom;
   const handles = multi && !grouped ? "" : grips.map((grip, index) => {
-    const px = x + (grip.includes("w") ? -gap : grip.includes("e") ? width + gap : width / 2);
-    const py = y + (grip.includes("n") ? -gap : grip.includes("s") ? height + gap : height / 2);
+    const px = x + (grip.includes("w") ? -padX : grip.includes("e") ? width + padX : width / 2);
+    const py = y + (grip.includes("n") ? -padY : grip.includes("s") ? height + padY : height / 2);
     const cursor = grips[(index + Math.round(angle / 45) + 8) % 8];
-    return `<rect class="resize-handle" data-grip="${grip}" ${grouped ? "data-group-resize" : "data-resize"}="${members[0].id}"
-      style="cursor:${cursor}-resize" x="${px-size/2}" y="${py-size/2}" width="${size}" height="${size}"
-      rx="${1.5/zoom}" vector-effect="non-scaling-stroke"/>`;
+    const active = gesture?.kind === "resize" && gesture.grip === grip;
+    return `<g class="resize-handle${active ? " resizing" : ""}" data-grip="${grip}" ${grouped ? "data-group-resize" : "data-resize"}="${members[0].id}"
+      style="cursor:${cursor}-resize" transform="translate(${px} ${py})">
+      <rect x="${-hitWidth/2}" y="${-hitHeight/2}" width="${hitWidth}" height="${hitHeight}" fill="transparent"/>
+      <rect class="resize-square" x="${-size/2}" y="${-size/2}" width="${size}" height="${size}"
+        rx="${1.5/zoom}" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    </g>`;
   }).join("");
   const label = t("拖动旋转，按住 Shift 每次旋转 15°");
   const dragging = gesture?.kind === "rotate";
-  const control = `<g transform="translate(${center.x} ${y-gap}) scale(${1/zoom})">
+  const control = `<g transform="translate(${center.x} ${y-padY}) scale(${1/zoom})">
     <path d="M0 -4V-18" class="rotation-stem"/>
     <g class="rotation-handle${dragging ? " turning" : ""}" data-rotate="true" transform="translate(0 -28) rotate(${-angle})"
       aria-label="${label}" role="button">
@@ -1367,6 +1381,7 @@ function renderCanvas() {
   const bridges = bridgeIndex();
   layer.classList.toggle("paint-mode", painting);
   paper.classList.toggle("turning", gesture?.kind === "rotate");
+  if (gesture?.kind !== "resize") paper.style.removeProperty("cursor");
   renderView();
   grid.style.display = showGrid ? "" : "none";
   const gridSpacing = gridStep * 2 ** Math.max(0, Math.ceil(Math.log2(7 / (gridStep * zoom))));
@@ -3083,14 +3098,18 @@ paper.addEventListener("pointerdown", event => {
   }
   const handle = target.closest<SVGElement>("[data-grip]");
   const grip = grips.find(item => item === handle?.dataset.grip);
-  if (grip) {
+  if (handle && grip) {
     event.preventDefault();
     const members = selectedShapes();
     if ((!singleGroup(members) && members.length !== 1) || members.some(item => item.locked)) return;
     viewport.focus({ preventScroll: true });
     gesture = { kind: "resize", pointer: event.pointerId, shape: { ...members[0] }, grip, resizeBox: rotationFrame(members),
       position: point, previous: snapshot(), moved: false };
+    hovered = lastClick = undefined;
+    paper.style.cursor = handle.style.cursor;
     paper.setPointerCapture(event.pointerId);
+    renderCanvas();
+    updateConnectionStatus();
     return;
   }
   const pressedId = edgeAt(target);
@@ -3233,7 +3252,7 @@ paper.addEventListener("pointermove", event => {
       const active = gesture;
       const dx = point.x - active.position.x;
       const dy = point.y - active.position.y;
-      if (!active.moved && Math.hypot(dx, dy) < 4 / zoom) return;
+      if (!active.moved && Math.hypot(dx, dy) < (active.kind === "resize" ? 2 : 4) / zoom) return;
       if (!active.moved) {
         active.moved = true;
         updateConnectionStatus();
@@ -3279,6 +3298,7 @@ paper.addEventListener("pointermove", event => {
         resizeInFrame(diagram, active.previous, nodeSelection, box,
           grid && Math.abs(width - box.width) > 1e-6 ? snap(width) : width,
           grid && Math.abs(height - box.height) > 1e-6 ? snap(height) : height, grip, event.shiftKey);
+        updateConnectionStatus();
       }
     }
     renderCanvas();
@@ -3383,7 +3403,7 @@ document.addEventListener("keydown", event => {
   if (event.isComposing || (event.target as Element).closest("dialog, .context-menu, .color-palette")) return;
   const modifier = event.metaKey || event.ctrlKey;
   const key = event.key.toLowerCase();
-  if ((gesture?.kind === "rotate" || gesture?.kind === "line-drag" || gesture?.kind === "route-edit") && key !== "escape") {
+  if ((gesture?.kind === "resize" || gesture?.kind === "rotate" || gesture?.kind === "line-drag" || gesture?.kind === "route-edit") && key !== "escape") {
     if (modifier) event.preventDefault();
     return;
   }
